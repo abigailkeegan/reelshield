@@ -18,7 +18,9 @@ ReelShield uses Gemini and TMDB to generate content warnings for movies. We buil
 
 **The warnings come from an AI and can be wrong.** Gemini relies on what it already knows about a film plus its Wikipedia plot and TMDB details. It does not watch the film.
 
-**Gemini often missed suicide and pregnancy loss.** We compared 45 films with their Wikipedia plots. Gemini said "none" for 6 of 10 films whose plots involve suicide or self-harm, and for all 3 that involve pregnancy loss. It was 100% confident each time. New checks now use the Wikipedia plot, but we haven't measured whether that helps, and the 418 saved films still have the old warnings. See [the results](docs/app-analysis.md#8-content-gemini-missed).
+**The first version often missed suicide and pregnancy loss.** In December 2026 we switched to a newer Gemini model, gave it each film's Wikipedia plot, and rechecked all 418 saved films. In films we hadn't used to adjust the prompt, 39 plots involve suicide or self-harm. The old version missed 21 of them and the new one missed none. That shows Gemini uses the plot. It can still miss things the plot leaves out, and 15 saved films had no plot to use. See [the results](docs/app-analysis.md#8-content-gemini-missed).
+
+**Some warnings are probably wrong.** The new version sometimes stretches a warning, such as counting a death by alcoholism as suicide. We also kept 52 old warnings that the new version would have removed, because nobody has checked them yet. They're in [this list](data-engineering/films-to-check.csv).
 
 We don't know the overall accuracy, and flashing lights haven't been tested. If something could harm you, check another source too.
 
@@ -50,10 +52,10 @@ Run the tests with `python -m pytest tests/`.
 
 ## How it's built
 
-The app is Flask with a plain HTML, CSS, and JavaScript page, and SQLite for storage. Gemini 3.5 Flash-Lite writes the warnings and chat replies. The saved films were rated by Gemini 2.5 Flash, which Google has since retired. Three smaller pieces use the saved warnings:
+The app is Flask with a plain HTML, CSS, and JavaScript page, and SQLite for storage. Gemini 3.5 Flash-Lite writes the warnings and chat replies. Three smaller pieces use the saved warnings:
 
 - K-Means groups films with similar warnings.
-- Logistic regression predicts an age bucket (family, teen, or adult) and shows a badge when it confidently disagrees with the official rating. It was right for 72% of 72 test films.
+- Logistic regression predicts an age bucket (family, teen, or adult) and shows a badge when it confidently disagrees with the official rating. It was right about 80% of the time across repeated tests on 366 films.
 - MiniLM embeddings rank similar films and match moods.
 
 ## More detail

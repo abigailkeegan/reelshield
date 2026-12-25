@@ -34,17 +34,12 @@ DEFAULT_K = 5
 GHOST_CONFIDENCE_FLOOR = 0.4
 MODEL_PATH_DEFAULT = os.environ.get("CLUSTER_MODEL_PATH", "/data/cluster_model.pkl")
 
-# Human-readable archetype names. We assign them in severity-rank order so
-# every cluster ends up with a distinct label and the spectrum is intuitive
-# even when the underlying centroid argmax collides (e.g. two clusters with
-# violence_gore as their dominant feature). Lowest total severity = index 0.
-SEVERITY_RANKED_LABELS_K5 = [
-    "Family-safe / low-content",
-    "Moderate action & intensity",
-    "Adult drama",
-    "Intense action & horror",
-    "Heavy mature content",
-]
+SHORT_NAMES = {
+    "violence_gore": "violence", "self_harm_suicide": "self-harm or suicide",
+    "miscarriage_pregnancy_loss": "pregnancy loss", "sexual_content_nudity": "sexual content",
+    "animal_abuse": "animal harm", "substances": "alcohol or drugs", "language": "strong language",
+    "horror_intensity": "horror", "flashing_lights": "flashing lights",
+}
 
 
 @dataclass
@@ -92,18 +87,13 @@ def extract_features(db_path: str) -> tuple[np.ndarray, list[int]]:
 
 
 def _label_clusters(centroids: np.ndarray) -> dict[int, str]:
-    """Assign human-readable archetype names by severity rank — lowest-total
-    cluster gets the first label, highest-total gets the last. Guarantees
-    distinct labels and a coherent spectrum across the cluster set."""
-    totals = centroids.sum(axis=1)
-    severity_rank = np.argsort(totals)  # ascending
-    n = len(severity_rank)
-    if n == len(SEVERITY_RANKED_LABELS_K5):
-        labels = SEVERITY_RANKED_LABELS_K5
-    else:
-        # Generic fallback for K != 5
-        labels = [f"Tier {i + 1}" for i in range(n)]
-    return {int(severity_rank[i]): labels[i] for i in range(n)}
+    """Name each group after the warnings it has more of than the other groups."""
+    names = {}
+    for i, extra in enumerate(centroids - centroids.mean(axis=0)):
+        top = [c for c in np.argsort(-extra)[:2] if extra[c] >= 0.3]
+        words = [SHORT_NAMES[WARNING_CATEGORIES[c]] for c in top]
+        names[i] = "more " + " and ".join(words) if words else "milder content overall"
+    return names
 
 
 def train_clusters(X: np.ndarray, n_clusters: int = DEFAULT_K, random_state: int = 42) -> ClusterModel:

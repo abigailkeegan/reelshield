@@ -1,6 +1,8 @@
 """Copy the saved films and the app to Hugging Face."""
 import re
 import sqlite3
+import subprocess
+import sys
 from pathlib import Path
 
 from huggingface_hub import HfApi, hf_hub_download
@@ -16,6 +18,10 @@ for table in ("users", "reviews", "watchlist", "user_sensitivities", "warning_fe
         raise SystemExit(f"{DB} has private data in {table}. Nothing was uploaded.")
 conn.close()
 
+# Rebuild the two small models so they match the saved films.
+for script, model in (("train_cluster_model", "cluster_model.pkl"), ("train_mpa_classifier", "mpa_classifier.pkl")):
+    subprocess.run([sys.executable, f"backend/{script}.py", "--db", DB, "--out", f"/tmp/{model}"], check=True)
+
 # The Space's README starts with settings that Hugging Face needs. Keep them.
 current = Path(hf_hub_download(SPACE, "README.md", repo_type="space")).read_text()
 header = HEADER.match(current)
@@ -25,6 +31,9 @@ readme = Path("README.md")
 readme.write_text(header.group(0) + "\n" + readme.read_text())
 
 api = HfApi()
+for model in ("cluster_model.pkl", "mpa_classifier.pkl"):
+    api.upload_file(path_or_fileobj=f"/tmp/{model}", path_in_repo=model, repo_id=CACHE,
+                    repo_type="dataset", commit_message="Rebuild from the saved films")
 api.upload_file(path_or_fileobj=DB, path_in_repo="movie_cache.db", repo_id=CACHE,
                 repo_type="dataset", commit_message="Update saved films")
 api.upload_folder(folder_path=".", repo_id=SPACE, repo_type="space",

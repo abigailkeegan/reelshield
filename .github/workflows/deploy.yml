@@ -20,7 +20,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
-      - run: pip install "huggingface-hub>=0.20"
+      - run: pip install -r requirements.txt
       - name: Upload
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}

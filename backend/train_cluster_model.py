@@ -91,6 +91,7 @@ def main() -> None:
     conn = sqlite3.connect(args.db)
     _ensure_table(conn)
     now = datetime.now().isoformat()
+    conn.execute("DELETE FROM movie_clusters")
     conn.executemany(
         "INSERT OR REPLACE INTO movie_clusters VALUES (?,?,?,?,?)",
         [
