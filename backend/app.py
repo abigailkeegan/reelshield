@@ -354,16 +354,22 @@ app = Flask(
 )
 app.secret_key = os.environ.get("SECRET_KEY", secrets.token_hex(32))
 
-app_state = {
-    "current_movie": None,
-    "conversation_history": [],
-    "prompt_template": DEFAULT_PROMPT_TEMPLATE
-}
+# Shared by every visitor, so keep anything personal out of it.
+app_state = {"prompt_template": DEFAULT_PROMPT_TEMPLATE}
+
+CHAT_HISTORY_TURNS = 6
+CHAT_MAX_CHARS = 2000
+# Below this confidence, "no content found" counts as unknown.
+MIN_CLEAR_CONFIDENCE = 0.4
 
 
 # ─── HELPERS ──────────────────────────────────────────────────
 def hash_password(password: str) -> str:
     return generate_password_hash(password)
+
+class GeminiError(Exception):
+    """Gemini failed, or returned something we can't use."""
+
 
 def call_gemini(prompt: str, retries: int = 4) -> str:
     for attempt in range(retries):
@@ -371,13 +377,41 @@ def call_gemini(prompt: str, retries: int = 4) -> str:
             return gemini_model.generate_content(prompt).text.strip()
         except Exception as e:
             msg = str(e)
-            if "429" in msg or "Resource exhausted" in msg or "RESOURCE_EXHAUSTED" in msg:
-                wait = 5 * (attempt + 1)
-                print(f"Rate limited. Waiting {wait}s (retry {attempt+1}/{retries})...")
-                time.sleep(wait)
-            else:
-                return f"Error: {msg}"
-    return "Error: Rate limit exceeded. Please wait a minute and try again."
+            if "429" not in msg and "resource exhausted" not in msg.lower().replace("_", " "):
+                raise GeminiError(msg) from e
+            wait = 5 * (attempt + 1)
+            print(f"Rate limited. Waiting {wait}s (retry {attempt+1}/{retries})...")
+            time.sleep(wait)
+    raise GeminiError("Rate limit exceeded. Please wait a minute and try again.")
+
+
+def ask_gemini_json(prompt: str, kind: type = dict):
+    """Ask for a JSON object (kind=dict) or array (kind=list)."""
+    text = call_gemini(prompt)
+    opening, closing = ("{", "}") if kind is dict else ("[", "]")
+    start, end = text.find(opening), text.rfind(closing) + 1
+    if start < 0 or end <= start:
+        raise GeminiError("No JSON found in Gemini response.")
+    try:
+        return json.loads(text[start:end])
+    except json.JSONDecodeError as e:
+        raise GeminiError(f"Failed to parse Gemini response: {e}") from e
+
+
+def is_complete(block) -> bool:
+    """True when all nine categories have a severity from 0 to 3."""
+    return isinstance(block, dict) and all(
+        isinstance(block.get(cat), dict)
+        and type(block[cat].get("severity")) is int
+        and 0 <= block[cat]["severity"] <= 3
+        for cat in WARNING_CATEGORIES
+    )
+
+
+def is_clear(block, category: str) -> bool:
+    """True only when the category was checked and nothing was found."""
+    w = (block or {}).get(category) or {}
+    return w.get("severity") == 0 and (w.get("confidence") or 0) >= MIN_CLEAR_CONFIDENCE
 
 
 # ─── DATABASE ─────────────────────────────────────────────────
@@ -520,7 +554,11 @@ class MovieDatabase:
             "SELECT warnings_json FROM content_warnings WHERE tmdb_id=?", (tmdb_id,)
         ).fetchone()
         conn.close()
-        return json.loads(row[0]) if row else None
+        warnings = json.loads(row[0]) if row else None
+        # Older versions saved failed checks as all-zero "Fallback" rows.
+        if warnings and warnings.get("disclaimer") == "Fallback":
+            return None
+        return warnings
 
     # ── Embeddings ──
     def save_embedding(self, tmdb_id, embedding_bytes, model_name, text_hash):
@@ -562,7 +600,8 @@ class MovieDatabase:
             "FROM movies m JOIN content_warnings cw ON m.tmdb_id = cw.tmdb_id"
         ).fetchall()
         conn.close()
-        return [(r[0], json.loads(r[1]), json.loads(r[2])) for r in rows]
+        parsed = [(r[0], json.loads(r[1]), json.loads(r[2])) for r in rows]
+        return [r for r in parsed if r[2].get("disclaimer") != "Fallback"]
 
     def get_well_assessed_movies(self, min_categories: int = 5, min_avg_confidence: float = 0.4) -> list:
         """Return movies where at least min_categories of the 9 warning categories
@@ -828,6 +867,7 @@ class MovieDataFetcher:
 class ContentWarningGenerator:
     @staticmethod
     def generate_warnings(movie_data: Dict, prompt_template: str) -> Dict:
+        """Return warnings for all nine categories, or raise GeminiError."""
         prompt = prompt_template.format(
             title    = movie_data.get("title", "Unknown"),
             year     = movie_data.get("year", ""),
@@ -836,42 +876,29 @@ class ContentWarningGenerator:
             keywords = ", ".join((movie_data.get("keywords") or [])[:20]),
             genres   = ", ".join((movie_data.get("genres") or []))
         )
-        try:
-            text = call_gemini(prompt).strip()
-            print(f"Gemini raw response (first 200 chars): {text[:200]}")
-            if text.startswith("```"):
-                text = text.split("```")[1].replace("json", "", 1).strip()
-            if text.endswith("```"):
-                text = text.rsplit("```", 1)[0].strip()
-            start = text.find("{")
-            end   = text.rfind("}") + 1
-            if start >= 0 and end > start:
-                text = text[start:end]
-            return json.loads(text)
-        except Exception as e:
-            print(f"WARNING GENERATION ERROR: {e}")
-            return {
-                "disclaimer": "Fallback",
-                "spoiler_free": {
-                    cat: {"severity": 0, "confidence": 0.3, "notes": ""}
-                    for cat in WARNING_CATEGORIES
-                }
-            }
+        warnings = ask_gemini_json(prompt)
+        if not is_complete(warnings.get("spoiler_free")):
+            raise GeminiError("Gemini did not rate every warning category.")
+        # The page falls back to spoiler_free when spoiler_full is missing.
+        if not is_complete(warnings.get("spoiler_full")):
+            warnings.pop("spoiler_full", None)
+        return warnings
 
     @staticmethod
-    def quick_check(movie_data: Dict, category: str) -> int:
-        """Single-category severity check. Returns 0-3."""
+    def quick_check(movie_data: Dict, category: str) -> Optional[int]:
+        """Severity (0-3) for one category, or None if it couldn't be checked."""
         prompt = (
             f'Does the movie "{movie_data.get("title")} ({movie_data.get("year")})" '
             f'contain {category.replace("_", " ")}? '
             f'Reply with ONLY a single digit: 0 (absent), 1 (mild), 2 (moderate), or 3 (severe). No other text.'
         )
         try:
-            result = call_gemini(prompt).strip()
-            digit  = int(re.search(r"[0-3]", result).group())
-            return digit
-        except Exception:
-            return 0
+            result = call_gemini(prompt)
+        except GeminiError as e:
+            print(f"Quick check failed: {e}")
+            return None
+        match = re.fullmatch(r"\s*([0-3])\.?\s*", result)
+        return int(match.group(1)) if match else None
 
 
 def _fetch_omdb_enrichment(imdb_id: str) -> dict:
@@ -1043,7 +1070,12 @@ def get_recommendations(tmdb_id):
 
     # ── Source 1: TMDB thematic neighbors ─────────────────────────
     candidates: dict[int, dict] = {}
-    for m in fetcher.get_similar(tmdb_id, max_results=10):
+    try:
+        similar = fetcher.get_similar(tmdb_id, max_results=10)
+    except req.RequestException as e:
+        print(f"TMDB similar error: {type(e).__name__}")
+        similar = []
+    for m in similar:
         if m["tmdb_id"] == tmdb_id:
             continue
         candidates[m["tmdb_id"]] = m
@@ -1068,11 +1100,11 @@ def get_recommendations(tmdb_id):
     for movie in candidates.values():
         cached_warnings = db.get_warnings(movie["tmdb_id"])
         if cached_warnings:
-            severity = (cached_warnings.get("spoiler_free") or {}).get(avoid, {}).get("severity", 0)
+            clear = is_clear(cached_warnings.get("spoiler_free"), avoid)
         else:
             movie_data = db.get_movie(movie["tmdb_id"]) or {"title": movie.get("title"), "year": movie.get("year")}
-            severity   = warning_gen.quick_check(movie_data, avoid)
-        if severity == 0:
+            clear = warning_gen.quick_check(movie_data, avoid) == 0
+        if clear:
             safe.append(movie)
 
     # ── Re-rank by embedding cosine similarity to the source ──────
@@ -1186,18 +1218,22 @@ def search():
     query    = data.get("query", "").strip()
     genre_id = data.get("genre_id")
 
-    if genre_id:
-        # Browse popular movies by genre
-        results_data = MovieDataFetcher._get(
-            f"{TMDB_BASE}/discover/movie",
-            {"api_key": TMDB_API_KEY, "with_genres": genre_id,
-             "sort_by": "popularity.desc", "include_adult": False}
-        )
-        results = (results_data.get("results") or [])[:10]
-    elif query:
-        results = fetcher.search_movie(query, max_results=8)
-    else:
+    if not genre_id and not query:
         return jsonify([])
+    try:
+        if genre_id:
+            # Browse popular movies by genre
+            results_data = MovieDataFetcher._get(
+                f"{TMDB_BASE}/discover/movie",
+                {"api_key": TMDB_API_KEY, "with_genres": genre_id,
+                 "sort_by": "popularity.desc", "include_adult": False}
+            )
+            results = (results_data.get("results") or [])[:10]
+        else:
+            results = fetcher.search_movie(query, max_results=8)
+    except req.RequestException as e:
+        print(f"TMDB search error: {type(e).__name__}")
+        return jsonify({"error": "Movie search isn't working right now. Please try again."}), 502
 
     return jsonify([{
         "tmdb_id": r["id"],
@@ -1208,73 +1244,70 @@ def search():
 
 @app.route("/api/load_movie", methods=["POST"])
 def load_movie():
-    data         = request.json or {}
+    data         = request.get_json(silent=True) or {}
     tmdb_id      = data.get("tmdb_id")
-    spoiler_mode = data.get("spoiler_mode", False)
+    spoiler_mode = bool(data.get("spoiler_mode", False))
+    if type(tmdb_id) is not int or tmdb_id <= 0:
+        return jsonify({"error": "A valid tmdb_id is required."}), 400
 
     t0     = time.time()
-    cached = db.get_movie(tmdb_id)
-    if cached:
-        # Backfill OMDb enrichment if not yet stored
-        if not cached.get("omdb"):
-            enrichment = _fetch_omdb_enrichment(cached.get("imdb_id"))
-            if enrichment:
-                cached["omdb"] = enrichment
-                db.save_movie(tmdb_id, cached)
-        app_state["current_movie"] = cached
-        warn = db.get_warnings(tmdb_id) or warning_gen.generate_warnings(cached, app_state["prompt_template"])
-        if not db.get_warnings(tmdb_id):
+    movie  = db.get_movie(tmdb_id)
+    was_cached = movie is not None
+    if not was_cached:
+        try:
+            movie = fetcher.build_bundle(tmdb_id)
+        except req.RequestException as e:
+            print(f"TMDB load error: {type(e).__name__}")
+            if e.response is not None and e.response.status_code == 404:
+                return jsonify({"error": "Movie not found."}), 404
+            return jsonify({"error": "Couldn't load this movie. Please try again."}), 502
+
+    enrichment = None if movie.get("omdb") else _fetch_omdb_enrichment(movie.get("imdb_id"))
+    if enrichment:
+        movie["omdb"] = enrichment
+    if enrichment or not was_cached:
+        db.save_movie(tmdb_id, movie)
+
+    # A failed check stays None and is never saved, so the next visit retries.
+    warn = db.get_warnings(tmdb_id)
+    if warn is None:
+        try:
+            warn = warning_gen.generate_warnings(movie, app_state["prompt_template"])
             db.save_warnings(tmdb_id, warn)
-    else:
-        movie_data = fetcher.build_bundle(tmdb_id)
-        enrichment = _fetch_omdb_enrichment(movie_data.get("imdb_id"))
-        if enrichment:
-            movie_data["omdb"] = enrichment
-        db.save_movie(tmdb_id, movie_data)
-        app_state["current_movie"] = movie_data
-        warn = warning_gen.generate_warnings(movie_data, app_state["prompt_template"])
-        db.save_warnings(tmdb_id, warn)
+        except GeminiError as e:
+            print(f"Warning check failed for {tmdb_id}: {e}")
 
-    load_time_ms = int((time.time() - t0) * 1000)
-    movie        = app_state["current_movie"]
-    sf           = (warn.get("spoiler_free") or {})
-
-    confidence_scores = {cat: (sf.get(cat) or {}).get("confidence", 0) for cat in WARNING_CATEGORIES}
-
-    # ── Log movie_loads ──
+    block = (warn or {}).get("spoiler_free") or {}
+    sf    = {cat: block[cat] for cat in WARNING_CATEGORIES if block.get(cat)}
     load_id = db.log_movie_load(
         tmdb_id          = tmdb_id,
         title            = movie.get("title"),
         year             = movie.get("year"),
         genres           = movie.get("genres", []),
         mpaa_rating      = movie.get("us_certification"),
-        was_cached       = cached is not None,
-        load_time_ms     = load_time_ms,
+        was_cached       = was_cached,
+        load_time_ms     = int((time.time() - t0) * 1000),
         warnings_generated = warn,
-        confidence_scores  = confidence_scores,
+        confidence_scores  = {cat: w.get("confidence", 0) for cat, w in sf.items()},
         spoiler_mode_on  = spoiler_mode
     )
 
-    # ── Log warning_analytics (one row per category) ──
-    for cat in WARNING_CATEGORIES:
-        w = sf.get(cat) or {}
+    for cat, w in sf.items():
         db.log_warning_analytics(
             load_id         = load_id,
             tmdb_id         = tmdb_id,
             category        = cat,
-            was_triggered   = w.get("severity", 0) > 0,
+            was_triggered   = (w.get("severity") or 0) > 0,
             confidence_score= w.get("confidence", 0),
-            severity_level  = w.get("severity", 0)
+            severity_level  = w.get("severity")
         )
-
-    app_state["conversation_history"] = []
 
     # MPA classifier: predict family/teen/adult bucket from the warning vector.
     # Surface the prediction when (a) it disagrees with the stored TMDB cert,
     # or (b) no TMDB cert is available. When it agrees, omit to avoid clutter.
     mpa_prediction = None
     mm = _get_mpa_model()
-    if mm is not None:
+    if mm is not None and warn is not None:
         try:
             pred = predict_mpa(mm, warn, movie.get("year"))
             cert = (movie.get("us_certification") or "").strip().upper()
@@ -1301,23 +1334,32 @@ def load_movie():
 
 @app.route("/api/chat", methods=["POST"])
 def chat():
-    message      = request.json.get("message", "")
-    spoiler_mode = request.json.get("spoiler_mode", False)
-    if not app_state["current_movie"]:
+    """The browser sends the movie and recent messages with each question.
+    The server keeps no chat history, so visitors can't see each other's."""
+    data    = request.get_json(silent=True) or {}
+    message = data.get("message")
+    if not isinstance(message, str) or not message.strip():
+        return jsonify({"error": "Enter a question."}), 400
+    tmdb_id = data.get("tmdb_id")
+    movie   = db.get_movie(tmdb_id) if type(tmdb_id) is int else None
+    if not movie:
         return jsonify({"error": "No movie loaded"}), 400
-    movie     = app_state["current_movie"]
-    mode_note = "Do NOT reveal plot twists or endings." if not spoiler_mode else "You may discuss all plot details."
-    ctx  = f'You are a helpful movie content advisor. Movie: {movie["title"]} ({movie.get("year","")})\n{mode_note}\nAnswer in 2-3 sentences.'
-    hist = ctx + "\n\n"
-    for m in app_state["conversation_history"][-6:]:
-        hist += f"{m['role']}: {m['content']}\n\n"
-    hist += f"User: {message}\n\nAssistant:"
-    response = call_gemini(hist)
-    app_state["conversation_history"] += [
-        {"role": "User",      "content": message},
-        {"role": "Assistant", "content": response}
-    ]
-    return jsonify({"response": response})
+
+    mode_note = "You may discuss all plot details." if data.get("spoiler_mode") else "Do NOT reveal plot twists or endings."
+    prompt = (
+        f'You are a helpful movie content advisor. Movie: {movie["title"]} ({movie.get("year","")})\n'
+        f"{mode_note}\nAnswer in 2-3 sentences.\n\n"
+    )
+    history = data.get("history")
+    for m in (history if isinstance(history, list) else [])[-CHAT_HISTORY_TURNS:]:
+        if isinstance(m, dict) and m.get("role") in ("User", "Assistant"):
+            prompt += f"{m['role']}: {str(m.get('content', ''))[:CHAT_MAX_CHARS]}\n\n"
+    prompt += f"User: {message[:CHAT_MAX_CHARS]}\n\nAssistant:"
+    try:
+        return jsonify({"response": call_gemini(prompt)})
+    except GeminiError as e:
+        print(f"Chat error: {e}")
+        return jsonify({"error": "The AI couldn't answer right now. Please try again."}), 502
 
 def _prompt_editing_authorized() -> bool:
     """The prompt template is a process-global shared by every visitor, so
@@ -1470,15 +1512,7 @@ def watchlist_rank():
         watchlist_json     = json.dumps(watchlist_data)
     )
     try:
-        text = call_gemini(prompt).strip()
-        if text.startswith("```"):
-            text = text.split("```")[1].replace("json", "", 1).strip()
-        if text.endswith("```"):
-            text = text.rsplit("```", 1)[0].strip()
-        start = text.find("["); end = text.rfind("]") + 1
-        if start >= 0 and end > start:
-            text = text[start:end]
-        ranked = json.loads(text)
+        ranked = ask_gemini_json(prompt, list)
 
         # Attach poster from DB
         movie_map = {m["tmdb_id"]: m for m in watchlist_data}
@@ -1518,22 +1552,9 @@ def group_merge():
         return jsonify({"ok": False, "error": "No members provided."}), 400
     prompt = GROUP_PROFILE_PROMPT.format(group_profiles_json=json.dumps(members))
     try:
-        text = call_gemini(prompt).strip()
-        if text.startswith("Error:"):
-            return jsonify({"ok": False, "error": text}), 502
-        if text.startswith("```"):
-            text = text.split("```")[1].replace("json", "", 1).strip()
-        if text.endswith("```"):
-            text = text.rsplit("```", 1)[0].strip()
-        start = text.find("{"); end = text.rfind("}") + 1
-        if start < 0 or end <= start:
-            return jsonify({"ok": False, "error": "No JSON found in Gemini response."}), 502
-        merged = json.loads(text[start:end])
-        return jsonify({"ok": True, "merged": merged})
-    except json.JSONDecodeError as e:
-        return jsonify({"ok": False, "error": f"Failed to parse Gemini response: {e}"}), 502
-    except Exception as e:
-        return jsonify({"ok": False, "error": str(e)}), 500
+        return jsonify({"ok": True, "merged": ask_gemini_json(prompt)})
+    except GeminiError as e:
+        return jsonify({"ok": False, "error": str(e)}), 502
 
 
 @app.route("/api/group/recommend", methods=["POST"])
@@ -1602,15 +1623,8 @@ def discover():
             day_of_week        = "today"
         )
         try:
-            text = call_gemini(mp_prompt).strip()
-            if text.startswith("```"):
-                text = text.split("```")[1].replace("json", "", 1).strip()
-            if text.endswith("```"):
-                text = text.rsplit("```", 1)[0].strip()
-            s = text.find("{"); e = text.rfind("}") + 1
-            if s >= 0 and e > s:
-                mood_profile = json.loads(text[s:e])
-        except Exception as ex:
+            mood_profile = ask_gemini_json(mp_prompt)
+        except GeminiError as ex:
             print(f"Mood interpret error: {ex}")
 
     # Step 2: Fetch well-assessed movies from local DB (>=5 of 9 warning categories populated)
@@ -1619,7 +1633,7 @@ def discover():
     # Step 3: Filter to movies that pass avoided categories
     candidates = [
         c for c in pool
-        if not any((c["warnings"].get(cat) or {}).get("severity", 0) > 0 for cat in avoid_cats)
+        if all(is_clear(c["warnings"], cat) for cat in avoid_cats)
     ]
 
     if not candidates:

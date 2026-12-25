@@ -7,8 +7,8 @@ high confidence (e.g. a famously violent film stored as having no violence).
 Those defeat the avoid filters and mislabel films as safe. This script finds
 every film whose entire spoiler_free severity vector is zero and re-runs the
 app's own warning generation against the film's cached metadata, overwriting
-the stored warnings. A Gemini failure (fallback result) is never written, so
-a bad call can't make the data worse.
+the stored warnings. A failed Gemini call is never written, so it can't make
+the data worse.
 
 Usage:
     python backend/reassess_warnings.py --dry-run     # list targets, no Gemini
@@ -86,12 +86,8 @@ def main() -> None:
             print(f"  [{i}/{len(targets)}] FAIL     {title} ({year}): {e}")
             new = None
 
-        nsf = (new or {}).get("spoiler_free") or {}
-        if not new or new.get("disclaimer") == "Fallback" or not nsf:
-            if new is not None:
-                failed += 1
-                print(f"  [{i}/{len(targets)}] FALLBACK {title} ({year}) (kept old data)")
-        else:
+        if new:
+            nsf = new["spoiler_free"]
             app.db.save_warnings(tid, new)
             nz = max((float((nsf.get(k) or {}).get("severity") or 0) for k in CATS), default=0)
             if nz > 0:

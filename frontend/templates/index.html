@@ -114,7 +114,12 @@
       </div>
       <p id="spHint" class="sp-hint">Spoiler mode may reveal plot details in warning descriptions.</p>
       <p id="genreNote" aria-live="polite"></p>
-      <p class="sp-hint" style="margin-bottom:8px">Tap &#128077; or &#128078; on any warning or AI response to tell us if it&rsquo;s accurate &mdash; your feedback helps improve future results.</p>
+      <p class="sp-hint" style="margin-bottom:8px">Tap &#128077; or &#128078; on any warning or AI response to tell us if it&rsquo;s accurate.</p>
+      <p class="sp-hint" style="margin-bottom:8px">These warnings come from an AI and can be wrong. If something could harm you, such as flashing lights, check another source too.</p>
+      <div id="checkFailed" role="alert" style="display:none">
+        <p><strong>We couldn&rsquo;t check this film for every warning.</strong> It may still contain any of the content marked &ldquo;Couldn&rsquo;t check.&rdquo;</p>
+        <button class="btn btn-sm" onclick="loadMovie(currentTmdbId)">Try again</button>
+      </div>
       <div id="wList" role="list" aria-label="Warning categories" aria-live="polite"></div>
     </section>
 
@@ -197,7 +202,7 @@
   <!-- Group Watch -->
   <div id="groupSection" role="region" aria-label="Group watch finder">
     <h2>&#128101; Group Watch Finder</h2>
-    <p class="gs-hint">Add everyone in your group, merge their sensitivities, and find movies safe for all.</p>
+    <p class="gs-hint">Add everyone in your group, merge their sensitivities, and find movies with none of them flagged.</p>
 
     <div class="group-layout">
       <!-- Left: member builder -->

@@ -1,5 +1,6 @@
 let spoilerMode = false, debounce = null, currentTmdbId = null, selectedStar = null;
 let currentMovie = null, currentWarningData = null;
+let chatHistory = [];  // kept in this browser only
 const SEV  = {0:'None',1:'Mild',2:'Moderate',3:'Severe'};
 const CATS = {
   violence_gore:'Violence & Gore', self_harm_suicide:'Self-Harm & Suicide',
@@ -130,6 +131,7 @@ function onGenreChange() {
 async function doSearch(params) {
   const res  = await fetch('/api/search', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(params)});
   const data = await res.json();
+  if (!res.ok) { document.getElementById('searchStatus').textContent = data.error || 'Search failed. Please try again.'; return; }
   const results = data.results || data; // backwards compat if plain array
   pendingGenreNote = data.genre_note || null;
   document.getElementById('searchStatus').textContent = results.length ? `${results.length} result(s) found` : 'No results found';
@@ -162,6 +164,7 @@ async function loadMovie(id) {
   try {
     const res  = await fetch('/api/load_movie', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({tmdb_id:id, spoiler_mode:spoilerMode})});
     const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
     clearInterval(msgTimer);
     document.getElementById('loader').style.display = 'none';
     renderAll(data.movie, data.warnings, data.mpa_prediction || null);
@@ -186,7 +189,7 @@ async function loadMovie(id) {
   } catch(e) {
     clearInterval(msgTimer);
     document.getElementById('loader').style.display = 'none';
-    announce('Error loading movie. Please try again.');
+    document.getElementById('searchStatus').textContent = e.message || 'Error loading movie. Please try again.';
   }
 }
 
@@ -221,29 +224,32 @@ function renderAll(movie, wd, mpaPrediction) {
     (movie.overview ? `<p class="overview-blurb">${esc(movie.overview)}</p>` : '');
   document.getElementById('wpTitle').style.display = 'block';
 
-  // Pick the right block. spoiler_full only exists on newly-generated rows
-  // (post-spoiler-toggle-fix); old cached rows fall back to spoiler_free.
-  const block = (spoilerMode && wd && wd.spoiler_full) ? wd.spoiler_full : (wd && wd.spoiler_free);
-  const warnings = block || {};
+  // Older saved films may not have spoiler_full.
+  const warnings = (spoilerMode && wd && wd.spoiler_full) || (wd && wd.spoiler_free) || {};
   const ORDER    = ['flashing_lights','violence_gore','self_harm_suicide',
     'miscarriage_pregnancy_loss','animal_abuse','sexual_content_nudity','horror_intensity','substances','language'];
-  const sorted   = ORDER
-    .map(c => [c, warnings[c] || {severity:0, confidence:0, notes:''}])
-    .sort((a,b) => { if(a[0]==='flashing_lights') return -1; if(b[0]==='flashing_lights') return 1; return b[1].severity - a[1].severity; });
+  const checked  = c => !!warnings[c] && SEV[warnings[c].severity] !== undefined;
+  const rank     = c => c === 'flashing_lights' ? 9 : checked(c) ? warnings[c].severity : 4;
+  const sorted   = [...ORDER].sort((a, b) => rank(b) - rank(a));
 
-  document.getElementById('wList').innerHTML = sorted.map(([cat, d]) => {
-    const sev  = d.severity   || 0;
-    const conf = d.confidence !== undefined ? d.confidence : 0;
+  const failed = document.getElementById('checkFailed');
+  failed.style.display = ORDER.every(checked) ? 'none' : 'block';
+
+  document.getElementById('wList').innerHTML = sorted.map(cat => {
+    const d     = warnings[cat] || {};
     const label = CATS[cat] || cat;
-    const icon  = cat === 'flashing_lights' && sev > 0 ? '&#9888;&#65039; ' : '';
-    let confTxt, confCls;
-    if (conf >= 0.95 && sev > 0)  { confTxt = '\u2714 Confirmed';        confCls = 'conf-ok'; }
-    else if (conf >= 0.95)         { confTxt = '\u2714 Confirmed absent'; confCls = 'conf-ok'; }
-    else                           { confTxt = `~${Math.round(conf*100)}% confidence`; confCls = ''; }
-    const aria = `${label}: ${SEV[sev]}. ${confTxt}.${d.notes?' '+d.notes:''}`;
+    if (!checked(cat)) {
+      return `<div class="witem unknown" role="listitem" aria-label="${esc(label)}: couldn't check.">` +
+        `<div class="w-head"><span class="w-lbl">${esc(label)}</span><span class="w-badge">Couldn't check</span></div></div>`;
+    }
+    const sev     = d.severity;
+    const icon    = cat === 'flashing_lights' && sev > 0 ? '&#9888;&#65039; ' : '';
+    const badge   = sev ? SEV[sev] : 'AI found none';
+    const confTxt = `AI confidence: ${Math.round((d.confidence || 0) * 100)}%`;
+    const aria    = `${label}: ${badge}. ${confTxt}.${d.notes?' '+d.notes:''}`;
     return `<div class="witem s${sev}" role="listitem" aria-label="${esc(aria)}">` +
-      `<div class="w-head"><span class="w-lbl">${icon}${esc(label)}</span><span class="w-badge">${SEV[sev]}</span></div>`+
-      `<div class="conf ${confCls}">${confTxt}</div>`+
+      `<div class="w-head"><span class="w-lbl">${icon}${esc(label)}</span><span class="w-badge">${badge}</span></div>`+
+      `<div class="conf">${confTxt}</div>`+
       (d.notes ? `<p class="w-notes">${esc(d.notes)}</p>` : '')+
       `<div class="fb-row">`+
       `<button class="fb-btn" onclick="submitFeedback('warning','up','${cat}',null,this)" aria-label="Mark ${esc(label)} warning as accurate">&#128077;</button>`+
@@ -260,8 +266,10 @@ function renderAll(movie, wd, mpaPrediction) {
   }
 
   document.getElementById('main').classList.add('visible');
+  chatHistory = [];
   document.getElementById('chatBox').innerHTML = '<p style="color:var(--muted);font-size:.88rem;">Ask me anything about this film.</p>';
-  announce(`Loaded ${movie.title}. Content warnings are displayed.`);
+  announce(wd ? `Loaded ${movie.title}. Content warnings are displayed.`
+              : `Loaded ${movie.title}, but its content warnings couldn't be checked.`);
 }
 
 // ── Recommendations ───────────────────────────────────────────
@@ -281,11 +289,11 @@ async function fetchRecommendations() {
     const data = await res.json();
     if (!data.ok) { msg.textContent = data.error; return; }
     if (!data.recommendations.length) {
-      msg.textContent = 'No safe recommendations found for this selection.';
+      msg.textContent = 'No similar movies passed this filter.';
       return;
     }
     const catLabel = document.getElementById('avoidSelect').options[document.getElementById('avoidSelect').selectedIndex].text;
-    msg.textContent = `${data.recommendations.length} similar movie(s) without ${catLabel}:`;
+    msg.textContent = `${data.recommendations.length} similar movie(s) where the AI found no ${catLabel}:`;
     box.innerHTML = data.recommendations.map(r => `
       <button class="rcard" onclick="loadMovie(${r.tmdb_id})" aria-label="Load ${esc(r.title)}">
         ${r.poster ? `<img src="${esc(r.poster)}" alt="${esc(r.title)} poster" loading="lazy">` : '<div class="no-poster">No poster</div>'}
@@ -455,16 +463,23 @@ async function sendMsg() {
   if (!msg) return;
   const box = document.getElementById('chatBox');
   const btn = document.getElementById('sendBtn');
+  const history = chatHistory;
   btn.disabled = true; inp.disabled = true;
   const u = document.createElement('div');
   u.className = 'msg u'; u.innerHTML = `<div class="msg-lbl">You</div>${esc(msg)}`;
   box.appendChild(u); inp.value = ''; box.scrollTop = 9999;
   try {
-    const res  = await fetch('/api/chat', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({message:msg, spoiler_mode:spoilerMode})});
+    const res  = await fetch('/api/chat', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({message:msg, spoiler_mode:spoilerMode, tmdb_id:currentTmdbId, history})});
     const data = await res.json();
+    if (history !== chatHistory) return;  // another movie was loaded while waiting
+    if (!res.ok) {
+      box.insertAdjacentHTML('beforeend', `<div class="msg a">${esc(data.error || 'Error. Try again.')}</div>`);
+      return;
+    }
     const a = document.createElement('div');
     a.className = 'msg a';
     const responseText = data.response;
+    history.push({role:'User', content:msg}, {role:'Assistant', content:responseText});
     a.innerHTML = `<div class="msg-lbl">AI</div>${esc(responseText)}`;
     const fbRow = document.createElement('div'); fbRow.className = 'fb-row';
     ['up','down'].forEach(r => {
@@ -478,7 +493,7 @@ async function sendMsg() {
     box.appendChild(a); box.scrollTop = 9999;
     announce('AI response received.');
   } catch { box.insertAdjacentHTML('beforeend','<div class="msg a">Error. Try again.</div>'); }
-  btn.disabled = false; inp.disabled = false; inp.focus();
+  finally { btn.disabled = false; inp.disabled = false; inp.focus(); }
 }
 document.getElementById('chatIn').addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); }
@@ -682,7 +697,6 @@ async function discoverMovies() {
         <div class="mood-rec-body">
           <div class="mr-scores">
             <span class="mr-score-chip mr-final">&#9733; ${typeof r.final_score==='number'?r.final_score.toFixed(1):r.final_score||'?'}</span>
-            <span class="mr-score-chip mr-safety">Safe ${r.safety_score||'?'}</span>
             ${hasMood && r.mood_score!=null ? `<span class="mr-score-chip mr-mood-s">Mood ${r.mood_score}</span>` : ''}
           </div>
           <p class="mr-title">${esc(r.title)}</p>
