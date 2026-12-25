@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Re-assess films whose cached warnings are all-zero severity.
+Re-check saved films. By default, only films whose warnings are all zero.
 
 Some cached entries claim a film has zero content in every category, often at
 high confidence (e.g. a famously violent film stored as having no violence).
@@ -14,6 +14,7 @@ Usage:
     python backend/reassess_warnings.py --dry-run     # list targets, no Gemini
     python backend/reassess_warnings.py               # re-assess all all-zero films
     python backend/reassess_warnings.py --limit 5     # stop after 5
+    python backend/reassess_warnings.py --all         # every film not yet checked against a Wikipedia plot
 
 Requires TMDB_API_KEY and GEMINI_API_KEY in the environment.
 """
@@ -44,6 +45,8 @@ def main() -> None:
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--delay", type=float, default=5.0)
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--all", action="store_true",
+                    help="re-check every film not yet checked against a Wikipedia plot")
     args = ap.parse_args()
 
     conn = sqlite3.connect(args.db)
@@ -55,11 +58,15 @@ def main() -> None:
 
     targets = []
     for tid, title, year, mj, wj in rows:
-        sf = (json.loads(wj or "{}")).get("spoiler_free") or {}
-        if _all_zero(sf):
+        saved = json.loads(wj or "{}")
+        # "plot_source" is set once a film has been through the new check, so
+        # an interrupted --all run picks up where it stopped.
+        if (args.all and "plot_source" not in saved) or (
+            not args.all and _all_zero(saved.get("spoiler_free") or {})
+        ):
             targets.append((tid, title, year, json.loads(mj or "{}")))
 
-    print(f"{len(targets)} films with all-zero severities (re-assessment targets)")
+    print(f"{len(targets)} films to re-check")
     if args.limit:
         targets = targets[: args.limit]
         print(f"  (limited to {len(targets)} this run)")
@@ -78,6 +85,7 @@ def main() -> None:
             "overview":         meta.get("overview"),
             "keywords":         meta.get("keywords"),
             "genres":           meta.get("genres"),
+            "imdb_id":          meta.get("imdb_id"),
         }
         try:
             new = app.warning_gen.generate_warnings(movie_data, app.DEFAULT_PROMPT_TEMPLATE)

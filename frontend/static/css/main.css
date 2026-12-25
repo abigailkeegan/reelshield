@@ -116,6 +116,7 @@ label.search-lbl{display:block;font-weight:600;margin-bottom:8px;font-size:.95re
 .unknown .w-badge{color:#ffb74d}
 #checkFailed{border:1px solid #ffb74d;border-radius:8px;padding:12px 14px;margin:10px 0;font-size:.9rem}
 #checkFailed p{margin-bottom:8px}
+#plotSource a{color:#a9b8ff}
 .w-notes{font-size:.81rem;margin-top:4px}
 .s0 .w-notes{color:var(--muted)}
 .s1 .w-notes{color:#a5d6a7}

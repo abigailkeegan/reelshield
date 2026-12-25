@@ -8,7 +8,7 @@ ReelShield uses Gemini and TMDB to generate content warnings for movies. We buil
 
 ## What it does
 
-- Rates nine kinds of content as none, mild, moderate, or severe: violence and gore, self-harm and suicide, miscarriage and pregnancy loss, sexual content and nudity, animal abuse, substances, language, horror, and flashing lights.
+- Rates nine kinds of content as none, mild, moderate, or severe: violence and gore, self-harm and suicide, miscarriage and pregnancy loss, sexual content and nudity, animal abuse, substances, language, horror, and flashing lights. Flashing lights are only a warning when Gemini reports them. Otherwise the page says "Not checked."
 - Answers questions about a film, with or without spoilers.
 - Suggests similar films where the AI found none of a chosen kind of content.
 - Finds films by mood, or for a group with different sensitivities.
@@ -16,9 +16,11 @@ ReelShield uses Gemini and TMDB to generate content warnings for movies. We buil
 
 ## Limits
 
-**The warnings come from an AI and can be wrong.** Gemini relies on what it already knows about a film plus its TMDB plot summary, genres, keywords, and rating. It does not watch the film.
+**The warnings come from an AI and can be wrong.** Gemini relies on what it already knows about a film plus its Wikipedia plot and TMDB details. It does not watch the film.
 
-We haven't compared the warnings with human labels, so we can't say how accurate they are. Flashing lights haven't been tested either. The confidence score is Gemini's own estimate. If something could harm you, check another source too.
+**Gemini often missed suicide and pregnancy loss.** We compared 45 films with their Wikipedia plots. Gemini said "none" for 6 of 10 films whose plots involve suicide or self-harm, and for all 3 that involve pregnancy loss. It was 100% confident each time. New checks now use the Wikipedia plot, but we haven't measured whether that helps, and the 418 saved films still have the old warnings. See [the results](docs/app-analysis.md#8-content-gemini-missed).
+
+We don't know the overall accuracy, and flashing lights haven't been tested. If something could harm you, check another source too.
 
 If Gemini fails or skips a category, the page says "Couldn't check," and nothing is saved, so the next visit tries again. An earlier [data audit](data-engineering/data-quality-audit.md) found 66 films stored with no warnings at all. We rechecked them, and 65 got warnings.
 
@@ -63,4 +65,4 @@ The app is Flask with a plain HTML, CSS, and JavaScript page, and SQLite for sto
 
 ## Credits
 
-Created by Abigail Keegan, Janvi Rautela, and Nobukhosi Sibanda for the Spring 2026 Analytics Capstone at Pace University, taught by Professor Yiqiao Yin. MIT license.
+Created by Abigail Keegan, Janvi Rautela, and Nobukhosi Sibanda for the Spring 2026 Analytics Capstone at Pace University, taught by Professor Yiqiao Yin. MIT license. Film details come from TMDB. Plots come from Wikipedia under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

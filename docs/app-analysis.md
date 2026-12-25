@@ -193,9 +193,36 @@ The silhouette score was 0.262, which means the groups overlap. They are useful 
 
 For 50 films, ranking by MiniLM similarity raised the average similarity of the top five from 0.302 to 0.524. That is expected, because the same score did the ranking and the measuring. We'd need people to compare the two lists to know whether the recommendations are better.
 
-## 8. What still needs testing
+## 8. Content Gemini missed
 
-- Warning accuracy, by comparing 30 to 50 films with human labels. Flashing lights should be checked separately.
+In December 2026 we compared the saved warnings with Wikipedia plots for 45 films, picked at random across age ratings. Claude, an AI model, labeled what each plot says happens before the labels were compared with Gemini's ratings. Nobody watched the films or checked the labels by hand. In 35 of the films, the plot described at least one of the six kinds of content we looked for.
+
+| Warning | In the plot | Gemini said none |
+|---|---:|---:|
+| Pregnancy loss | 3 | 3 |
+| Self-harm or suicide | 10 | 6 |
+| Alcohol or drugs | 14 | 1 |
+| Violence | 29 | 0 |
+| Sexual content | 7 | 0 |
+| Animal harm | 5 | 0 |
+| **Total** | **68** | **10** |
+
+Gemini was 100% confident on all 10 misses, so its confidence score did not help find them.
+
+- The sample is small, especially for pregnancy loss.
+- Some misses are backstory or a threat, not something shown on screen. Suicide includes attempts, threats, and serious thoughts, but not self-sacrifice or staged suicides.
+- Plots leave things out, so this measures content Gemini missed, not overall accuracy.
+- We left out language, horror, and flashing lights because plots rarely describe them.
+
+Every label is in [`wikipedia-check.csv`](../data-engineering/wikipedia-check.csv).
+
+**What we changed:** Gemini now gets the film's Wikipedia plot and is told to count backstory, threats, and attempts. We haven't measured whether this helps. The films saved in this repo still have the old warnings until they are checked again with `backend/reassess_warnings.py --all`. A fair test should use films outside these 45.
+
+## 9. What still needs testing
+
+- Whether Wikipedia plots reduce missed warnings, using films outside the 45 above.
+- Overall accuracy, using reports from people who have seen the films.
+- Flashing lights, which need a source that checks for them.
 - Load time for films that aren't saved yet.
 - A second round of user testing, with more people and without our help.
 - Whether the rating badges and recommendations are useful to people.

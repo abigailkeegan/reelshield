@@ -10,6 +10,9 @@ const CATS = {
   horror_intensity:'Horror / Intensity', flashing_lights:'Flashing Lights (Epilepsy Risk)'
 };
 
+// Flashing lights can't be verified, so the app never says there are none.
+const FLASHING_NOTE = ' Flashing lights are not checked. We only leave out films where the AI reported them.';
+
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function announce(m){const r=document.getElementById('live');r.textContent='';setTimeout(()=>r.textContent=m,50);}
 
@@ -243,6 +246,11 @@ function renderAll(movie, wd, mpaPrediction) {
         `<div class="w-head"><span class="w-lbl">${esc(label)}</span><span class="w-badge">Couldn't check</span></div></div>`;
     }
     const sev     = d.severity;
+    if (cat === 'flashing_lights' && !sev) {
+      return `<div class="witem unknown" role="listitem" aria-label="${esc(label)}: not checked.">` +
+        `<div class="w-head"><span class="w-lbl">${esc(label)}</span><span class="w-badge">Not checked</span></div>` +
+        `<p class="w-notes">We can't confirm this film has no flashing lights. Check another source if you're sensitive to them.</p></div>`;
+    }
     const icon    = cat === 'flashing_lights' && sev > 0 ? '&#9888;&#65039; ' : '';
     const badge   = sev ? SEV[sev] : 'AI found none';
     const confTxt = `AI confidence: ${Math.round((d.confidence || 0) * 100)}%`;
@@ -257,6 +265,11 @@ function renderAll(movie, wd, mpaPrediction) {
       `</div>`+
       '</div>';
   }).join('');
+
+  const source = document.getElementById('plotSource');
+  const link   = wd && wd.plot_source;
+  source.style.display = link ? 'block' : 'none';
+  if (link) source.innerHTML = `Gemini also read the plot of <a href="${esc(link.url)}" target="_blank" rel="noopener">${esc(link.title)}</a> on Wikipedia (CC BY-SA 4.0). The link has spoilers.`;
 
   const fl = warnings.flashing_lights;
   if (fl && fl.severity > 0) {
@@ -292,8 +305,9 @@ async function fetchRecommendations() {
       msg.textContent = 'No similar movies passed this filter.';
       return;
     }
+    const flNote   = avoid === 'flashing_lights' ? FLASHING_NOTE : '';
     const catLabel = document.getElementById('avoidSelect').options[document.getElementById('avoidSelect').selectedIndex].text;
-    msg.textContent = `${data.recommendations.length} similar movie(s) where the AI found no ${catLabel}:`;
+    msg.textContent = `${data.recommendations.length} similar movie(s) where the AI found no ${catLabel}.${flNote}`;
     box.innerHTML = data.recommendations.map(r => `
       <button class="rcard" onclick="loadMovie(${r.tmdb_id})" aria-label="Load ${esc(r.title)}">
         ${r.poster ? `<img src="${esc(r.poster)}" alt="${esc(r.title)} poster" loading="lazy">` : '<div class="no-poster">No poster</div>'}
@@ -690,7 +704,8 @@ async function discoverMovies() {
       return;
     }
     const hasMood = !!moodToSend;
-    msg.textContent = `${data.recommendations.length} movie(s) found:`;
+    msg.textContent = `${data.recommendations.length} movie(s) found.` +
+      ([...avoid_categories, ...localSensitivities].includes('flashing_lights') ? FLASHING_NOTE : '');
     grid.innerHTML = data.recommendations.map(r => `
       <div class="mood-rec-card" role="listitem">
         ${r.poster ? `<img src="${esc(r.poster)}" alt="${esc(r.title)} poster" loading="lazy">` : '<div class="no-poster-wide">No poster</div>'}
@@ -806,7 +821,7 @@ async function findGroupMovies() {
   const mood = document.getElementById('moodSelect').value;
   const grid     = document.getElementById('groupRecGrid');
   const btn      = document.getElementById('groupRecBtn');
-  msg.textContent = 'Searching for group-safe movies...';
+  msg.textContent = 'Searching for movies...';
   grid.innerHTML  = '';
   btn.disabled    = true;
   try {
@@ -820,8 +835,10 @@ async function findGroupMovies() {
     });
     const data = await res.json();
     if (!data.ok) { msg.textContent = data.error; return; }
-    if (!data.recommendations.length) { msg.textContent = 'No group-safe movies found. Try loading more movies first.'; return; }
-    msg.textContent = `${data.recommendations.length} movie(s) safe for everyone in the group:`;
+    if (!data.recommendations.length) { msg.textContent = 'No movies passed everyone\'s filters. Try loading more movies first.'; return; }
+    const avoided = [...localSensitivities, ...groupMembers.flatMap(m => m.sensitivities || [])];
+    msg.textContent = `${data.recommendations.length} movie(s) where the AI found nothing your group wants to avoid.` +
+      (avoided.includes('flashing_lights') ? FLASHING_NOTE : '');
     grid.innerHTML = data.recommendations.map(r => `
       <div class="group-rec-card" role="listitem">
         ${r.poster ? `<img src="${esc(r.poster)}" alt="${esc(r.title)} poster" loading="lazy">` : '<div class="no-poster-wide">No poster</div>'}
@@ -829,9 +846,7 @@ async function findGroupMovies() {
           <span class="gr-score">${r.group_score}/100</span>
           <p class="gr-title">${esc(r.title)}</p>
           <p class="gr-vibe">${esc(r.vibe||'')}</p>
-          <p class="gr-safe">&#10003; ${esc(r.why_safe||'')}</p>
           ${r.one_concern ? `<p class="gr-concern">&#9888; ${esc(r.one_concern)}</p>` : ''}
-          <p class="gr-conf conf-${r.confidence||'medium'}">Confidence: ${esc(r.confidence||'medium')}</p>
           <button class="btn btn-sm btn-ghost gr-load" onclick="loadMovie(${r.tmdb_id})">View Full Warnings</button>
         </div>
       </div>`).join('');

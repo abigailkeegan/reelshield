@@ -22,6 +22,7 @@ def app_module(client, monkeypatch, tmp_path):
     monkeypatch.setattr(module.fetcher, "get_similar", lambda *a, **k: [])
     monkeypatch.setattr(module, "_get_mpa_model", lambda: None)
     monkeypatch.setattr(module.time, "sleep", lambda s: None)
+    monkeypatch.setattr(module, "fetch_plot", lambda imdb_id: None)
     module.prompts = []
     set_gemini(module, json.dumps(MOCK_WARNINGS))
     return module
