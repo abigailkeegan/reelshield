@@ -1,0 +1,153 @@
+"""A failed or incomplete check must never look like "no warnings"."""
+import copy
+import json
+import types
+
+import pytest
+import requests
+
+from tests.conftest import MOCK_WARNINGS
+
+FILM = {"tmdb_id": 597, "title": "Titanic", "year": "1997", "genres": [], "keywords": [],
+        "overview": "", "us_certification": "PG-13", "poster_path": None, "imdb_id": None}
+
+
+@pytest.fixture
+def app_module(client, monkeypatch, tmp_path):
+    """The app with a file database, a fake TMDB, and a controllable Gemini."""
+    import backend.app as module
+    monkeypatch.setattr(module, "db", module.MovieDatabase(str(tmp_path / "test.db")))
+    monkeypatch.setattr(module, "DB_PATH", str(tmp_path / "test.db"))
+    monkeypatch.setattr(module.fetcher, "build_bundle", lambda i: {**FILM, "tmdb_id": i})
+    monkeypatch.setattr(module.fetcher, "get_similar", lambda *a, **k: [])
+    monkeypatch.setattr(module, "_get_mpa_model", lambda: None)
+    monkeypatch.setattr(module.time, "sleep", lambda s: None)
+    monkeypatch.setattr(module, "fetch_plot", lambda imdb_id: None)
+    module.prompts = []
+    set_gemini(module, json.dumps(MOCK_WARNINGS))
+    return module
+
+
+def set_gemini(module, reply):
+    def generate(prompt):
+        module.prompts.append(prompt)
+        if isinstance(reply, Exception):
+            raise reply
+        return types.SimpleNamespace(text=reply)
+    module.gemini_model.generate_content = generate
+
+
+def without(category):
+    warnings = copy.deepcopy(MOCK_WARNINGS)
+    del warnings["spoiler_free"][category]
+    return json.dumps(warnings)
+
+
+@pytest.mark.parametrize("reply", [
+    Exception("503 unavailable"),
+    Exception("429 Resource exhausted"),
+    "Sorry, I can't help with that.",
+    "[]",
+    '{"spoiler_free": {}}',
+    without("flashing_lights"),
+])
+def test_failed_check_is_not_saved_and_is_retried(client, app_module, reply):
+    set_gemini(app_module, reply)
+    res = client.post("/api/load_movie", json={"tmdb_id": 597})
+    assert res.status_code == 200
+    assert res.get_json()["warnings"] is None
+    assert app_module.db.get_warnings(597) is None
+
+    set_gemini(app_module, json.dumps(MOCK_WARNINGS))
+    warnings = client.post("/api/load_movie", json={"tmdb_id": 597}).get_json()["warnings"]
+    assert warnings["spoiler_free"]["flashing_lights"]["severity"] == 1
+    assert app_module.db.get_warnings(597) == warnings
+
+
+def test_failures_saved_by_older_versions_are_checked_again(client, app_module):
+    zeros = {c: {"severity": 0, "confidence": 0.3, "notes": ""} for c in app_module.WARNING_CATEGORIES}
+    app_module.db.save_movie(597, FILM)
+    app_module.db.save_warnings(597, {"disclaimer": "Fallback", "spoiler_free": zeros})
+    warnings = client.post("/api/load_movie", json={"tmdb_id": 597}).get_json()["warnings"]
+    assert warnings["spoiler_free"]["violence_gore"]["severity"] == 2
+
+
+@pytest.mark.parametrize("reply, passes", [
+    ("0", True), ("2", False), ("Between 0 and 3", False), (Exception("Error 503"), False),
+])
+def test_similar_without_only_keeps_films_that_were_checked(client, app_module, monkeypatch, reply, passes):
+    monkeypatch.setattr(app_module.fetcher, "get_similar",
+                        lambda *a, **k: [{"tmdb_id": 1, "title": "Other", "year": "2000"}])
+    set_gemini(app_module, reply)
+    res = client.post("/api/recommendations/597", json={"avoid_category": "flashing_lights"})
+    assert bool(res.get_json()["recommendations"]) is passes
+
+
+@pytest.mark.parametrize("change", [
+    lambda b: b.pop("animal_abuse"),
+    lambda b: b["animal_abuse"].update(confidence=0.3),
+])
+def test_discover_skips_films_with_an_unknown_avoided_category(client, app_module, change):
+    warnings = copy.deepcopy(MOCK_WARNINGS)
+    app_module.db.save_movie(597, FILM)
+    app_module.db.save_warnings(597, warnings)
+    body = {"avoid_categories": ["animal_abuse"]}
+    assert client.post("/api/discover", json=body).status_code == 200
+    change(warnings["spoiler_free"])
+    app_module.db.save_warnings(597, warnings)
+    assert client.post("/api/discover", json=body).status_code == 404
+
+
+def test_group_ranking_skips_films_with_an_unchecked_sensitivity():
+    from backend.comfort_distance_recommender import comfort_group_movies
+    block = copy.deepcopy(MOCK_WARNINGS["spoiler_free"])
+    film = {"tmdb_id": 1, "title": "A", "warnings": block}
+    members = [{"name": "Sam", "sensitivities": ["animal_abuse"]}]
+    assert comfort_group_movies([film], [], members)
+    del block["animal_abuse"]
+    assert not comfort_group_movies([film], [], members)
+
+
+def test_chat_is_not_shared_between_visitors(client, app_module):
+    app_module.db.save_movie(597, FILM)
+    app_module.db.save_movie(1, {**FILM, "tmdb_id": 1, "title": "Other Film"})
+    set_gemini(app_module, "An answer.")
+    a, b = app_module.app.test_client(), app_module.app.test_client()
+    a.post("/api/chat", json={"tmdb_id": 597, "message": "a private question"})
+    b.post("/api/chat", json={"tmdb_id": 1, "message": "hello"})
+    assert "Other Film" in app_module.prompts[-1]
+    assert "Titanic" not in app_module.prompts[-1]
+    assert "private question" not in app_module.prompts[-1]
+
+    a.post("/api/chat", json={"tmdb_id": 597, "message": "and then?", "history": [
+        {"role": "User", "content": "a private question"},
+        {"role": "Assistant", "content": "An answer."}]})
+    assert "private question" in app_module.prompts[-1]
+
+
+def test_chat_errors_are_not_shown_as_answers(client, app_module):
+    app_module.db.save_movie(597, FILM)
+    set_gemini(app_module, Exception("internal detail"))
+    res = client.post("/api/chat", json={"tmdb_id": 597, "message": "hi"})
+    assert res.status_code == 502
+    assert "internal detail" not in res.get_data(as_text=True)
+
+
+@pytest.mark.parametrize("body", [{}, {"tmdb_id": None}, {"tmdb_id": "abc"}, {"tmdb_id": True}, {"tmdb_id": -1}])
+def test_load_movie_needs_a_valid_id(client, app_module, body):
+    assert client.post("/api/load_movie", json=body).status_code == 400
+
+
+@pytest.mark.parametrize("status, expected", [(404, 404), (500, 502)])
+def test_tmdb_errors_are_handled(client, app_module, monkeypatch, status, expected):
+    response = requests.Response()
+    response.status_code = status
+
+    def fail(*a, **k):
+        raise requests.HTTPError("api_key=secret", response=response)
+    monkeypatch.setattr(app_module.fetcher, "build_bundle", fail)
+    monkeypatch.setattr(app_module.fetcher, "search_movie", fail)
+    res = client.post("/api/load_movie", json={"tmdb_id": 5})
+    assert res.status_code == expected
+    assert "secret" not in res.get_data(as_text=True)
+    assert client.post("/api/search", json={"query": "x"}).status_code == 502

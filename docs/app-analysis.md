@@ -1,19 +1,15 @@
-# ReelShield — App Analysis & User Testing
+# ReelShield user testing and results
 
 *CS668 Analytics Capstone · Pace University · Spring 2026*
 *Team: Abi Keegan, Janvi Rautela, Nobukhosi Sibanda*
 
----
-
 ## 1. Overview
 
-This document presents the results of structured user testing conducted on ReelShield. Three participants representing the app's primary target user groups completed a series of tasks and provided feedback. Results were used to make iterative improvements to the application.
-
----
+Three people tested ReelShield in one round, and we changed the app based on what they told us. This page covers that round and how the models performed.
 
 ## 2. Methodology
 
-Each participant completed a series of tasks with one of the app creators sitting beside them for guidance. Participants were asked to think aloud where possible. One of the app creators asked them questions about their experience afterwards.
+One of us sat beside each participant for guidance, asked them to think aloud, and interviewed them afterwards. Because we were there to help, the results may look better than they would for someone using the app alone.
 
 ### 2.1 Tasks
 
@@ -26,8 +22,6 @@ Each participant completed a series of tasks with one of the app creators sittin
 - Use the Group Watch Finder to find a film safe for two people with different sensitivities
 - Leave a star rating and written review
 
----
-
 ## 3. Participants
 
 | Participant | Profile | Tech Comfort | Primary Need |
@@ -35,8 +29,6 @@ Each participant completed a series of tasks with one of the app creators sittin
 | "Jenna" | 28, has triggering subjects she would like to avoid in movies | High | Avoid self-harm, suicide and gore |
 | "David" | 61, uncle of an adult nephew with photosensitive epilepsy | Medium | Check flashing lights before recommending |
 | "Andy" | 29, movie lover, no triggers or health concerns | High | Explore features, test recommendations |
-
----
 
 ## 4. Results Per Participant
 
@@ -67,8 +59,6 @@ Each participant completed a series of tasks with one of the app creators sittin
 | Trustworthiness | 3 | Does not always trust AI |
 | Would use instead of searching online | Yes | Saved time and avoided spoilers |
 
----
-
 ### 4.2 David
 
 **Tasks Completed**
@@ -97,8 +87,6 @@ Each participant completed a series of tasks with one of the app creators sittin
 | Trustworthiness | 3 | Wanted to know more about how AI makes decisions |
 | Would use instead of searching online | Yes | Much faster and likes options for including spoilers |
 
----
-
 ### 4.3 Andy
 
 **Tasks Completed**
@@ -125,193 +113,116 @@ Each participant completed a series of tasks with one of the app creators sittin
 | Trustworthiness | 5 | Liked being able to edit the prompt |
 | Would use instead of searching online | Yes | "it's a fun idea" |
 
----
+## 5. Results
 
-## 5. Performance Metrics
-
-| Metric | Result | Target |
-|---|---|---|
-| Initial load (fresh Gemini call) | Under 2 seconds | <15 seconds |
-| Cached load (SQLite hit) | <1 second | <1 second |
-| Chat response time | 6-10 seconds | <15 seconds |
-| Registration success rate | 3/3 (100%) | 100% |
-| Task completion rate | 21/21 tasks (100%) | 100% |
-| Group Watch results returned | 2-4 results per search | 1 or more results |
-| Memory usage (Docker container, idle / light use) | ~145 MiB RSS | <512 MiB (HF free tier headroom) |
-| Memory usage (peak during Gemini call) | ~165 MiB RSS | <512 MiB |
-
-Memory was measured via `docker stats --no-stream movie-warnings-app-1` while issuing a sequence of `/health`, `/api/search`, `/api/load_movie`, `/api/recommendations/<id>`, and `/api/content_twins/<id>` — covering the ML-using endpoints as well as the original load path. The container holds a single gunicorn worker, the SQLite cache file (handled by the kernel page cache, not counted in RSS), a small numpy footprint from the comfort-distance recommender, and the loaded `.pkl` artifacts for the K-Means and MPA classifiers. The MiniLM sentence-transformer is lazy-loaded on first embedding-using request; once loaded, memory is essentially flat across subsequent requests. The original pre-ML measurement was ~138 MiB; the ~7 MiB rise reflects the loaded classifier `.pkl`s and the embedding-cache module overhead.
-
----
-
-## 5.1 Error Tracking
-
-**Current implementation (observability for the Hugging Face demo):**
-
-| Failure mode | How it surfaces | Where to see it |
-|---|---|---|
-| Bad user input (missing query, invalid prompt, etc.) | Flask returns `{"ok": false, "error": "..."}` with a 4xx status | Frontend `aria-live` regions render the error inline; user is never shown a stack trace |
-| TMDB / Gemini / OMDb API failure | Caught by `try / except` around each external call; returned to the user as `{"ok": false, "error": "TMDB error: ..."}` | Frontend `alert(...)` and inline error banners |
-| Rate-limit (Gemini 429 / `RESOURCE_EXHAUSTED`) | `call_gemini()` does exponential backoff (5s × attempt, up to 4 attempts); after exhaustion returns the literal string `"Error: Rate limit exceeded. Please wait a minute and try again."` | Surfaces in the same way as any other Gemini error |
-| Uncaught exception in a route | gunicorn returns HTTP 500; the exception + traceback prints to the worker's stderr | `docker logs movie-warnings-app-1` locally, or the **Logs** tab on the Hugging Face Space |
-| Pre-import config errors (missing API keys) | `app.py` raises at import time with a clear `RuntimeError` | gunicorn fails to start; visible in container logs immediately |
-
-**Production plan (out of scope for the capstone demo):**
-
-- **Structured logs:** replace ad-hoc `print(...)` calls with `app.logger.info/.error(...)` using Python's `logging` module and JSON formatter, so logs are aggregatable.
-- **Error aggregation:** add Sentry (`sentry-sdk[flask]`) to capture unhandled exceptions, link them to the failing request, and group recurring errors. Free tier covers MVP traffic.
-- **Request tracing:** add a request-id middleware that stamps every log line and surfaces the id in error responses, so a user-reported failure can be traced to a specific request in seconds.
-- **Health monitoring:** the `/health` endpoint exists; in production it would be polled by an uptime check (e.g. UptimeRobot, BetterStack) with a 1-minute interval.
-
----
-
-## 6. Key Findings
-
-**Strengths**
-
-- Flashing lights warning prominently shown first
-- Spoiler-safe chat answered questions about specific warnings ignored by MPA rating system
-- Caching made repeat searches feel instant
-- Group Watch Finder instructions were clear and helpful
-- Editable AI prompt was a standout feature for technical users
-
-**Issues Identified**
-
-- Spoiler toggle hard to find — blended into the warning module
-- Passwords too easy to make weak — no minimum requirements enforced
-- Mood selection cannot be deselected once clicked
-- Cached movie pool too small for diverse recommendations
-
----
-
-## 7. Iterations and Changes Made
-
-| Issue Found | Change Made | Commit Reference |
-|---|---|---|
-| Spoiler toggle hard to find | Separated spoiler toggle into its own visible control | e98858b |
-| Passwords too weak, no requirements | Raised minimum to 8 characters, switched to pbkdf2 hashing | 2c0d4a9 |
-| Mood cannot be deselected | Added deselect behavior to mood buttons | e98858b |
-| Cache too small for recommendations | Expanded cached movie pool, added bulk + direct seed scripts; `--fix-ghosts` mode re-seeds low-confidence rows | 0564b2e, 3c01436 |
-| Recommendations "could be more diverse" (Andy) | Added sentence-transformer (`all-MiniLM-L6-v2`) re-ranking of recommendations + free-text mood matching on Discover; later broadened the recommendations candidate pool to union TMDB `/similar` with K-Means cluster neighbors so the severity filter has 16–86 cluster candidates to choose from instead of 0–3 | 14b784d, e56b79e |
-| Horror surfaced for "comfort" mood queries | Contrastive mood scoring against Gemini's `avoid_tones` so opposite tones get penalized, not just non-matching ones | b08f2af |
-| Trust in AI moderate ("how does AI decide?", Jenna + David) | Added classic-ML layers users can point to: K-Means content-twins (unsupervised) and an MPA-disagreement badge (supervised LR) on the movie page | 7101bda, cc9c408, 651bb14 |
-
----
-
-## 7.1 Post-Testing Additions
-
-The user-testing round surfaced two recurring concerns that didn't have a single-fix answer:
-
-1. **"How does the AI decide?"** — Multiple participants rated trustworthiness as only 3/5 even when they found the warnings useful. Gemini is a black box; users wanted *something* defensible underneath it.
-2. **"Recommendations could be more diverse"** — Comfort-distance scoring alone (Euclidean over warning severities) was producing recommendations that felt thematically similar to the source film rather than offering genuine alternatives.
-
-Both were addressed by adding two classic-ML layers and three supporting non-ML layers on top of the Gemini-generated warnings. To be precise about what's what:
-
-**Classic-ML layers (models trained on this project's data):**
-
-- **K-Means content twins** — unsupervised clustering in 9-dim warning-severity space. Two uses: (a) surfaces neighbors below each film as a "viewers who tolerated X also tolerated…" carousel; (b) broadens the candidate pool for the "Similar movies without…" recommender by adding every same-cluster film to the TMDB `/similar` set, so the severity filter has 16–86 candidates to choose from instead of 0–3.
-- **MPA-rating classifier** — multinomial logistic regression, ~70% accuracy. Predicts a family / teen / adult bucket from the warning vector and surfaces a warning-styled badge when its confident prediction disagrees with the official TMDB rating. Acts as a sanity check on Gemini's severities.
-
-**Supporting layers (not classic ML, but part of the same effort):**
-
-- **Sentence-transformer embeddings** (`all-MiniLM-L6-v2`) — a *pretrained* deep-learning model used off-the-shelf for retrieval. We don't train it. Used to re-rank comfort-distance results by semantic similarity to the source film, and to power free-text mood matching on the Discover page.
-- **Contrastive mood scoring** — a rule-based scoring heuristic on top of those embeddings. Penalizes films whose `avoid_tones` (per Gemini) overlap with the user's stated mood — this is what stopped horror films surfacing on "comfort" queries.
-- **Ghost-row repair** (`--fix-ghosts`) — a data-quality CLI that re-asks Gemini for cached films returning the all-zero default response at 0.30 confidence, and only overwrites a row when the new response clears a confidence floor. Recovered 174 films. This is data engineering, not modeling.
-
-A multilabel genre-classifier prototype (classic-ML, logistic-regression ensemble) was also trained and shipped briefly, but with macro F1 0.45 the predictions were too weak to defend to users and the feature was rolled back (`dc8db96`).
-
----
-
-## 7.2 Quantified before / after for the post-testing changes
-
-Each change was measured against a defined baseline. The numbers below are reproducible from the live `data/movie_cache.db` via [`data-engineering/compute_ml_metrics.py`](../data-engineering/compute_ml_metrics.py) (filename predates a precision pass — the script measures classic-ML evaluation for MPA + K-Means alongside non-ML metrics for embedding rerank and `--fix-ghosts` recovery).
-
-### Ghost-row repair (`--fix-ghosts`)
-
-| Metric | Before fix-ghosts | After fix-ghosts | Δ |
-|---|---:|---:|---|
-| Films with avg confidence < 0.4 (ghost threshold) | 174 / ~395 | **11 / 421** | **−163 films recovered** |
-| Recovery rate | — | **93.7%** | |
-| Films usable by the recommender (above floor) | ~221 | **410** | **+85.5%** larger eligible pool |
-| Mean total severity (recovered films, 0–27 scale) | n/a (zeros) | 6.46 (median 6) | meaningful warnings, not zeros |
-
-The 11 ghosts that did not recover are films Gemini consistently bails out on across multiple attempts — typically obscure or non-English titles. Acceptable residual.
-
-### MPA-disagreement classifier
-
-Trained on 360 films with a labelable TMDB cert plus non-ghost warnings (family=99, teen=103, adult=158). Evaluated on a stratified 20% held-out test set (n=72).
-
-| Metric | Value |
-|---|---:|
-| Test-set accuracy | **72.2%** |
-| Macro F1 | 0.698 |
-| Weighted F1 | 0.709 |
-| Family-bucket F1 | 0.791 |
-| Teen-bucket F1 | 0.514 ← weakest |
-| Adult-bucket F1 | 0.788 |
-
-Confusion matrix (rows = actual TMDB bucket, cols = predicted by classifier from the warning vector alone):
-
-|              | pred family | pred teen | pred adult |
+| | Jenna | David | Andy |
 |---|---:|---:|---:|
-| **actual family** | 17 | 1 | 2 |
-| **actual teen**   | 5  | 9 | 7 |
-| **actual adult**  | 1  | 4 | 26 |
+| Ease of use | 4 | 5 | 3 |
+| Usefulness | 5 | 5 | 3 |
+| Trustworthiness | 3 | 3 | 5 |
 
-The teen bucket is the model's weak spot — it confuses teen with both family (recall miss) and adult (precision miss). This is consistent with the underlying signal: PG-13 films sit between the other two buckets in warning-severity space, so the classifier is most likely to mis-bin them. Family and adult predictions are far more reliable (F1 ≈ 0.79).
+All three said they would use ReelShield instead of searching online. Trust was mixed: Jenna doesn't always trust AI, and David wanted to know how it makes decisions.
 
-**Badge-surfacing rate on the test set:** 2 / 72 films (≈2.8%) cleared both the confidence floor (≥0.70) and the disagreement filter. The badge is therefore selective by design — most loads show no badge at all, and the ones that do represent the classifier's most confident disagreements.
+Our notes don't list all eight tasks for each person, so we don't report a completion rate.
 
-### K-Means content-twins clustering
+| Measure | Result |
+|---|---|
+| Film already saved | Under 1 second |
+| Film not saved yet | Noted as under 2 seconds, but not formally timed. This needs to be measured again. |
+| Chat reply | 6 to 10 seconds |
+| Memory, light use | About 145 MiB |
+| Memory, during a Gemini call | About 165 MiB |
 
-Unsupervised, evaluated against standard cluster-quality metrics (no ground-truth labels available, by definition).
+## 6. What we changed
 
-| Metric | Value | Notes |
-|---|---:|---|
-| Films clustered | 410 | All non-ghost films |
-| Silhouette score | **0.262** | Above the 0.25 "meaningfully clustered" threshold for low-dim data |
-| Mean within-cluster distance | 1.46 | In 9-dim severity space |
-| Mean between-centroid distance | 2.87 | |
-| within / between ratio | **0.51** | Clusters are ~2× tighter than they are separated — usable for nearest-neighbor retrieval |
+| Problem | Change | Commit |
+|---|---|---|
+| Spoiler toggle was hard to find | Gave it its own control | e98858b |
+| Weak passwords were allowed | Required 8 characters and switched to pbkdf2 hashing | 2c0d4a9 |
+| A mood couldn't be deselected | Added deselecting | e98858b |
+| Too few saved films | Added seed scripts and rechecked low-confidence films | 0564b2e, 3c01436 |
+| Recommendations weren't diverse enough | Ranked by MiniLM similarity and added films from the same K-Means cluster | 14b784d, e56b79e |
+| Horror films appeared for "comfort" moods | Lowered the score of films that match tones to avoid | b08f2af |
+| Participants asked how the AI decides | Added similar-warning films and a badge for rating disagreements | 7101bda, cc9c408, 651bb14 |
 
-Per-cluster sizes confirm the K-Means is finding real structure rather than splitting noise:
+We also tried a genre classifier, but removed it because it performed poorly (macro F1 0.45, `dc8db96`).
 
-| Cluster | Label | Size | Avg within-distance |
-|---|---|---:|---:|
-| 0 | Family-safe / low-content | 116 | 0.95 |
-| 1 | Moderate action & intensity | 113 | 1.49 |
-| 2 | Heavy mature content | 39 | 2.16 |
-| 3 | Intense action & horror | 79 | 1.62 |
-| 4 | Adult drama | 63 | 1.67 |
+We haven't run a second round, so we don't know how much these changes helped.
 
-The Family-safe cluster is the tightest (avg 0.95) — these films have low severity across every category, so they're packed close to the centroid. The Heavy-mature cluster is the loosest (avg 2.16) — fewer films but more variance in *which* mature categories dominate. Both behaviors match human expectation, which is one informal validation that the clustering is finding something real rather than a numerical artifact.
+## 7. Model results
 
-### Sentence-transformer embedding re-ranking (recommendations)
+These numbers come from [`compute_ml_metrics.py`](../data-engineering/compute_ml_metrics.py), run on the live database before the [data audit](../data-engineering/data-quality-audit.md). That database had 421 films. The one in this repo has 418, and its corrected warnings will give somewhat different numbers.
 
-Direct before/after measurement on 50 sampled anchor films. For each anchor, two top-5 recommendation sets were generated — one ranked by Euclidean comfort-distance over warning severities only (the pre-embedding baseline), one ranked by cosine similarity of the MiniLM embeddings (the current pipeline). Each set's *semantic alignment* to the anchor was then measured as the mean cosine similarity between the anchor's embedding and the recommended films' embeddings.
+### Low-confidence films
 
-| Metric | Comfort-distance only | + Embedding re-rank | Δ |
-|---|---:|---:|---|
-| Mean cosine similarity (anchor ↔ top-5) | 0.302 | **0.524** | **+0.222** |
-| Median | 0.297 | 0.526 | +0.229 |
-| Relative improvement | — | — | **+73.3%** |
+Gemini had returned a default answer, all zeros at 0.3 confidence, for 174 films. After we asked again, 11 were still below the 0.4 confidence cutoff. This shows that Gemini gave an answer, not that the answer was right.
 
-This is the quantified answer to Andy's testing feedback ("recommendations could be more diverse"). The comfort-distance recommender pre-embedding picked films that *felt* alike on severity numbers but were thematically random — average semantic similarity of 0.302 is basically noise. Adding embedding re-ranking lifts that to 0.524, meaning the recommended films now share real thematic context with the source film while still being filtered through the comfort-distance constraint. The user-facing effect is recommendations that *read* coherent rather than random.
+### Age bucket classifier
 
----
+We trained on 80% of 360 films with a US rating and tested on the other 72.
 
-## 7.3 What is still unmeasured
+| Measure | Result |
+|---|---:|
+| Accuracy | 72.2% |
+| Accuracy if you always guess "adult" | 43.1% |
+| Family F1 | 0.791 |
+| Teen F1 | 0.514 |
+| Adult F1 | 0.788 |
 
-Two things the rubric notes as gaps remain unaddressed:
+| Actual | Predicted family | Predicted teen | Predicted adult |
+|---|---:|---:|---:|
+| Family | 17 | 1 | 2 |
+| Teen | 5 | 9 | 7 |
+| Adult | 1 | 4 | 26 |
 
-1. **A second user-testing round** to compare task-completion times before vs after the testing-driven changes from §7. The §7 changes ship with commit refs but not measured deltas because the testing budget was n=3, single round. A 2-person follow-up round measuring "find spoiler toggle" and "deselect mood" task times would close this.
+Teen films were the hardest, with 12 of 21 put in the wrong bucket. The disagreement badge appeared for 2 of the 72 test films. We haven't checked by hand whether those badges were right.
 
-2. **Live MPA-badge precision against human-rated ground truth.** The classifier's 72.2% accuracy is measured against the TMDB rating, which it was trained on. The actual claim of the badge — "Gemini's warning vector for this film disagrees with the official rating" — can only be evaluated by human review of the films the badge flags. A spot-check of the 2.8% of badge-surfacing films would tell us how often the badge is identifying a *real* Gemini severity miscalibration vs an artifact of the classifier's known teen-bucket weakness.
+### K-Means groups
 
----
+| Group | Films | Average distance from center |
+|---|---:|---:|
+| Family-safe / low-content | 116 | 0.95 |
+| Moderate action & intensity | 113 | 1.49 |
+| Heavy mature content | 39 | 2.16 |
+| Intense action & horror | 79 | 1.62 |
+| Adult drama | 63 | 1.67 |
 
-## 8. Conclusion
+The silhouette score was 0.262, which means the groups overlap. They are useful for finding films with similar warnings, but they aren't sharply separate types.
 
-All three participants completed every task successfully. The app performed within its target response times and received consistently positive ratings across ease of use, usefulness, and trustworthiness. The most impactful findings were the sparsity of the cached movie database, discoverability of the spoiler toggle, the need for secure passwords, and the inability to deselect moods.
+### Similar films
 
-Future testing iterations would benefit from a larger participant pool and A/B testing of changes made.
+For 50 films, ranking by MiniLM similarity raised the average similarity of the top five from 0.302 to 0.524. That is expected, because the same score did the ranking and the measuring. We'd need people to compare the two lists to know whether the recommendations are better.
+
+## 8. Content Gemini missed
+
+In December 2026 we compared the saved warnings with Wikipedia plots for 45 films, picked at random across age ratings. Claude, an AI model, labeled what each plot says happens before the labels were compared with Gemini's ratings. Nobody watched the films or checked the labels by hand. In 35 of the films, the plot described at least one of the six kinds of content we looked for.
+
+| Warning | In the plot | Gemini said none |
+|---|---:|---:|
+| Pregnancy loss | 3 | 3 |
+| Self-harm or suicide | 10 | 6 |
+| Alcohol or drugs | 14 | 1 |
+| Violence | 29 | 0 |
+| Sexual content | 7 | 0 |
+| Animal harm | 5 | 0 |
+| **Total** | **68** | **10** |
+
+Gemini was 100% confident on all 10 misses, so its confidence score did not help find them.
+
+- The sample is small, especially for pregnancy loss.
+- Some misses are backstory or a threat, not something shown on screen. Suicide includes attempts, threats, and serious thoughts, but not self-sacrifice or staged suicides.
+- Plots leave things out, so this measures content Gemini missed, not overall accuracy.
+- We left out language, horror, and flashing lights because plots rarely describe them.
+
+Every label is in [`wikipedia-check.csv`](../data-engineering/wikipedia-check.csv).
+
+**What we changed:** Gemini now gets the film's Wikipedia plot and is told to count backstory, threats, and attempts. We haven't measured whether this helps. The films saved in this repo still have the old warnings until they are checked again with `backend/reassess_warnings.py --all`. A fair test should use films outside these 45.
+
+## 9. What still needs testing
+
+- Whether Wikipedia plots reduce missed warnings, using films outside the 45 above.
+- Overall accuracy, using reports from people who have seen the films.
+- Flashing lights, which need a source that checks for them.
+- Load time for films that aren't saved yet.
+- A second round of user testing, with more people and without our help.
+- Whether the rating badges and recommendations are useful to people.

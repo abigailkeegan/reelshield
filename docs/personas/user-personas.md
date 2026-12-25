@@ -39,7 +39,7 @@ Clicks film → waits ~10-15 sec for first load
 Scans warning cards (sorted by severity)
       │
       ▼
-Checks "Animal Abuse" card specifically → "✓ Confirmed absent"
+Checks "Animal Abuse" card specifically → "AI found none"
       │
       ▼
 Feels confident → watches with family
@@ -86,7 +86,7 @@ Immediately looks for epilepsy banner at top of page
       │
    Banner shown ──▶ Reads specific notes ──▶ Decides to skip
       │
-   No banner ──▶ ✓ Confirmed absent ──▶ Watches with confidence
+   No banner ──▶ AI found none ──▶ Watches with confidence
 ```
 
 **Quote:** *"The red banner at the top is exactly what I need. I don't care about anything else — just tell me about the lights."*
@@ -129,7 +129,7 @@ Checks "Miscarriage / Pregnancy Loss" card
       │
    Severity > 0 ──▶ Chooses a different film
       │
-   Severity = 0, ✓ Confirmed ──▶ Watches, relaxed
+   AI found none ──▶ Watches, relaxed
 ```
 
 **Quote:** *"I'm not asking much. I just need to know if this specific thing is in the movie. Nobody else seems to track this."*
@@ -143,7 +143,7 @@ Checks "Miscarriage / Pregnancy Loss" card
 | Epilepsy banner at very top | Jordan's journey: first thing epileptic users look for |
 | Sort warnings by severity | Maria's journey: highest-risk items surface immediately |
 | Spoiler-free by default | Priya's journey: trigger check shouldn't spoil the film |
-| Confidence display (✓ Confirmed) | Maria + Priya: they need to trust the source |
+| Confidence display (AI confidence %) | Maria + Priya: they need to trust the source |
 | Specific notes field | Jordan: "during final battle" is more useful than just "yes" |
 | Chat feature | All personas: follow-up questions without leaving the page |
 | Dark theme | Jordan: photosensitivity means reduced eye strain matters |

@@ -88,7 +88,10 @@ def load(tmdb_id):
         timeout=90,
     )
     r.raise_for_status()
-    return r.json()
+    data = r.json()
+    if not data.get("warnings"):
+        raise requests.RequestException("Gemini couldn't check this film; run the script again to retry")
+    return data
 
 
 def main():

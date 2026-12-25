@@ -1,0 +1,53 @@
+name: Recheck saved films
+
+# Run by hand from the Actions tab. Needs the repository secrets
+# GEMINI_API_KEY and TMDB_API_KEY. Results go to the "rechecked-warnings"
+# branch, and each run continues where the last one stopped.
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: Films to recheck (0 means all that are left)
+        default: '5'
+        required: true
+
+permissions:
+  contents: write
+
+concurrency: recheck
+
+jobs:
+  recheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt
+
+      - name: Continue from the last run
+        run: |
+          if git fetch origin rechecked-warnings; then
+            git checkout FETCH_HEAD -- data/movie_cache.seed.db
+          fi
+
+      - name: Recheck films
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          DB_PATH: data/movie_cache.seed.db
+          LIMIT: ${{ inputs.limit }}
+        # Stop before the job's own time limit so finished films are saved.
+        run: timeout 320m python -u backend/reassess_warnings.py --all --limit "$LIMIT" || test $? -eq 124
+
+      - name: Save results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B rechecked-warnings
+          git add data/movie_cache.seed.db
+          git diff --cached --quiet && { echo "Nothing changed."; exit 0; }
+          git commit -m "Recheck saved films with Wikipedia plots"
+          git push --force origin rechecked-warnings

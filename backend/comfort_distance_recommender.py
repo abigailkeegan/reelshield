@@ -92,7 +92,7 @@ def _movie_vector(warnings: Dict) -> np.ndarray:
     v = np.zeros(N_CATS, dtype=float)
     for cat, idx in CAT_INDEX.items():
         w          = (warnings or {}).get(cat) or {}
-        severity   = float(w.get("severity",   0))
+        severity   = float(w.get("severity") or 0)
         confidence = float(w.get("confidence", 1.0))
         v[idx]     = (severity / 3.0) * confidence
     return v
@@ -126,12 +126,13 @@ def _sensitivity_mask(sensitivities: List[str]) -> np.ndarray:
 
 # ── Core scoring ──────────────────────────────────────────────
 
-def _hard_exclude(movie_vec: np.ndarray, sensitive_mask: np.ndarray) -> bool:
+def _hard_exclude(warnings: Dict, movie_vec: np.ndarray, sensitive_mask: np.ndarray) -> bool:
     """
-    Returns True if the movie should be excluded entirely.
-    A movie is excluded if ANY sensitive category has non-zero severity
-    (i.e. anything above 'None').
+    True if any sensitive category has content, or was never checked.
     """
+    for cat, idx in CAT_INDEX.items():
+        if sensitive_mask[idx] and ((warnings or {}).get(cat) or {}).get("severity") is None:
+            return True
     return bool(np.any(movie_vec[sensitive_mask] > SENSITIVE_CEILING))
 
 
@@ -325,7 +326,7 @@ def comfort_find_movies(
         movie_vec = _movie_vector(warnings)
 
         # Step 1: hard exclusion
-        if np.any(sensitive_mask) and _hard_exclude(movie_vec, sensitive_mask):
+        if np.any(sensitive_mask) and _hard_exclude(warnings, movie_vec, sensitive_mask):
             continue
 
         comp      = _data_completeness(warnings)
@@ -398,7 +399,7 @@ def comfort_group_movies(
         movie_vec = _movie_vector(warnings)
 
         # Hard exclusion across all members
-        if np.any(union_mask) and _hard_exclude(movie_vec, union_mask):
+        if np.any(union_mask) and _hard_exclude(warnings, movie_vec, union_mask):
             continue
 
         comp      = _data_completeness(warnings)

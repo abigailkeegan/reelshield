@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Compute the quantified before/after evaluation metrics reported in
-docs/app-analysis.md § 7.2.
+docs/app-analysis.md, section 7.
 
 The four metric sections are deliberately mixed: two of them evaluate
 classic-ML models the project trained (the MPA-rating logistic-regression

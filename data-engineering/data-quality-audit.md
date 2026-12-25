@@ -85,4 +85,4 @@ Before and after, severity on the spoiler_free vector:
 
 ## Prevention
 
-The all-zero-at-high-confidence pattern is a cheap, durable data-quality assertion. Adding it as a seed-time check (reject or re-query any film whose entire severity vector is zero at confidence above the ghost floor) would stop the defect from recurring as the cache grows.
+A failed or incomplete check is no longer saved, so it can't be stored as all zeros. The app does not yet catch a complete answer that is all zeros at high confidence, which is what caused this problem. `backend/reassess_warnings.py --dry-run` lists any saved films like that.
