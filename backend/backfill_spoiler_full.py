@@ -43,7 +43,7 @@ import sqlite3  # noqa: E402
 from backend.cluster_engine import WARNING_CATEGORIES  # noqa: E402
 
 DEFAULT_DB = os.environ.get("DB_PATH", "./data/movie_cache.db")
-GEMINI_MODEL = "models/gemini-2.5-flash"
+GEMINI_MODEL = "models/gemini-3.5-flash-lite"
 
 
 # ── Pure helpers (no Gemini, no DB) ──────────────────────────────────────────
