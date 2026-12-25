@@ -15,7 +15,7 @@
 │  [Skip to content]                                 │
 │                                                    │
 │                  🎬 ReelShield                     │
-│         AI-powered analysis — Gemini + TMDB    [⚙] │
+│Movie content warnings, with or without spoilers [⚙]│
 │                                                    │
 │  ┌──────────────────────────────────────────────┐  │
 │  │ Search for a movie                           │  │
