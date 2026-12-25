@@ -151,7 +151,17 @@ We haven't run a second round, so we don't know how much these changes helped.
 
 ## 7. Model results
 
-These numbers come from [`compute_ml_metrics.py`](../data-engineering/compute_ml_metrics.py), run on the live database before the [data audit](../data-engineering/data-quality-audit.md). That database had 421 films. The one in this repo has 418, and its corrected warnings will give somewhat different numbers.
+We rebuilt both models in December 2026, after rechecking the saved warnings (section 8).
+
+| | Old warnings | New warnings |
+|---|---:|---:|
+| Age bucket accuracy, 5-fold test repeated 10 times | 75.6% | 80.5% |
+| Accuracy if you always guess "adult" | 44.1% | 44.3% |
+| K-Means silhouette score | 0.168 | 0.173 |
+
+The new warnings make the age bucket easier to predict. The film groups still overlap about as much as before. Each group is now named after the warnings it has more of than the others: milder content overall (110 films), horror and flashing lights (113), violence and strong language (73), self-harm or suicide and horror (67), and sexual content and alcohol or drugs (54). "Avatar: Fire and Ash" has no group because we found no plot for it and Gemini was only 30% confident.
+
+The rest of this section is from the original project. Those numbers come from [`compute_ml_metrics.py`](../data-engineering/compute_ml_metrics.py), run on the live database before the [data audit](../data-engineering/data-quality-audit.md), when it had 421 films.
 
 ### Low-confidence films
 
@@ -195,6 +205,8 @@ For 50 films, ranking by MiniLM similarity raised the average similarity of the 
 
 ## 8. Content Gemini missed
 
+### First check: 45 films
+
 In December 2026 we compared the saved warnings with Wikipedia plots for 45 films, picked at random across age ratings. Claude, an AI model, labeled what each plot says happens before the labels were compared with Gemini's ratings. Nobody watched the films or checked the labels by hand. In 35 of the films, the plot described at least one of the six kinds of content we looked for.
 
 | Warning | In the plot | Gemini said none |
@@ -216,11 +228,51 @@ Gemini was 100% confident on all 10 misses, so its confidence score did not help
 
 Every label is in [`wikipedia-check.csv`](../data-engineering/wikipedia-check.csv).
 
-**What we changed:** Gemini now gets the film's Wikipedia plot and is told to count backstory, threats, and attempts. We haven't measured whether this helps. The films saved in this repo still have the old warnings until they are checked again with `backend/reassess_warnings.py --all`. A fair test should use films outside these 45.
+### Second check: all 418 films
+
+We moved from Gemini 2.5 Flash, which Google retired, to Gemini 3.5 Flash-Lite. It now gets the film's Wikipedia plot and is told to count backstory, threats, and attempts. We rechecked every saved film. We found no Wikipedia plot for 15 of them.
+
+We adjusted the prompt using some of the first 45 films, so we tested it on the others. Claude labeled their plots for suicide and pregnancy loss before seeing the new ratings, and left out unclear cases.
+
+| Warning | In the plot | Old version said none | New version said none |
+|---|---:|---:|---:|
+| Self-harm or suicide | 39 | 21 | 0 |
+| Pregnancy loss | 3 | 2 | 0 |
+
+In the first 45 films, the new version caught all 68 items, including the 10 missed before.
+
+What this doesn't show:
+
+- Gemini read the same plots we used for the labels. The test shows that it uses the plot, not that it is right about everything in the film.
+- The model and the plots changed together, so we can't say which one helped more.
+- Pregnancy loss still has only 3 films.
+- Nobody checked the labels by hand.
+- "Talk to Me" is one of the 39, but the recheck found no plot for it. Gemini caught that one without help.
+
+The number of films with each warning, straight from the new version:
+
+| Warning | Old | New | Added | Removed |
+|---|---:|---:|---:|---:|
+| Violence | 361 | 394 | 34 | 1 |
+| Self-harm or suicide | 46 | 108 | 71 | 9 |
+| Pregnancy loss | 15 | 17 | 14 | 12 |
+| Sexual content | 197 | 252 | 75 | 20 |
+| Animal harm | 85 | 96 | 42 | 31 |
+| Alcohol or drugs | 317 | 328 | 35 | 24 |
+| Strong language | 348 | 363 | 25 | 10 |
+| Horror | 303 | 296 | 24 | 31 |
+| Flashing lights | 166 | 208 | 65 | 23 |
+
+Some of the added warnings are a stretch. For example, "Parasite" got a mild animal warning with a note that no animals are harmed.
+
+**What we kept and removed:** The new version dropped 52 old warnings for suicide, pregnancy loss, or animal harm. We kept 31 of them until someone checks, like the one for the family dog in "Signs." We removed the other 21 because the old note didn't describe that content, like the one for the tractors in "Cars." We also removed 27 of the new version's added warnings that looked like a stretch. Claude picked those 48 by reading Gemini's notes, and Abi approved removing them without checking each film. All 79 are in [`films-to-check.csv`](../data-engineering/films-to-check.csv). We didn't review the other six categories this way.
+
+The labels and ratings for the second check are in [`recheck-results.csv`](../data-engineering/recheck-results.csv).
 
 ## 9. What still needs testing
 
-- Whether Wikipedia plots reduce missed warnings, using films outside the 45 above.
+- The 31 warnings in `films-to-check.csv` that still need a check.
+- How often the new version warns about something that isn't in the film.
 - Overall accuracy, using reports from people who have seen the films.
 - Flashing lights, which need a source that checks for them.
 - Load time for films that aren't saved yet.

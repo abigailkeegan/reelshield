@@ -329,10 +329,9 @@ async function loadContentTwins(tmdb_id) {
       section.style.display = 'none';
       return;
     }
-    const cname = data.cluster_name ? esc(data.cluster_name) : 'this content profile';
+    const cname = data.cluster_name ? esc(data.cluster_name) : 'similar warnings';
     document.getElementById('twinsHint').innerHTML =
-      `Other films in the <strong>${cname}</strong> cluster, ranked by similarity of their warning profile. ` +
-      `<span style="color:var(--muted)">Powered by a K-Means model trained on the cached library.</span>`;
+      `These films have the most similar warnings. Compared with other saved films, this group has <strong>${cname}</strong>.`;
     document.getElementById('twinsGrid').innerHTML = data.twins.map(t => `
       <button class="twin-card" role="listitem" onclick="loadMovie(${t.tmdb_id})" aria-label="Load ${esc(t.title)}">
         ${t.poster ? `<img src="${esc(t.poster)}" alt="${esc(t.title)} poster" loading="lazy">` : '<div class="no-poster-wide">No poster</div>'}

@@ -1,69 +1,69 @@
-warning,film,year,plot_says,gemini_severity,gemini_confidence,result,wikipedia
-Self-harm or suicide,The Princess Bride,1987,Buttercup threatens to kill herself and later nearly does,None,1.0,Missed,https://en.wikipedia.org/wiki/The_Princess_Bride
-Self-harm or suicide,The Haunting,1999,Crain's wife Renee killed herself (backstory),None,1.0,Missed,https://en.wikipedia.org/wiki/The_Haunting_(1999_film)
-Self-harm or suicide,Captain America: The First Avenger,2011,Kruger kills himself with a cyanide capsule,None,1.0,Missed,https://en.wikipedia.org/wiki/Captain_America:_The_First_Avenger
-Self-harm or suicide,The Count of Monte Cristo,2002,Edmond learns that his father died by suicide,None,1.0,Missed,https://en.wikipedia.org/wiki/The_Count_of_Monte_Cristo_(2002_film)
-Self-harm or suicide,Ballerina,2023,"Min-hee dies by suicide, which starts the story",None,1.0,Missed,https://en.wikipedia.org/wiki/Ballerina_(2023_film)
-Self-harm or suicide,The Equalizer 3,2023,McCall considers suicide after being shot,None,1.0,Missed,https://en.wikipedia.org/wiki/The_Equalizer_3
-Pregnancy loss,Up,2009,Ellie has a miscarriage,None,1.0,Missed,https://en.wikipedia.org/wiki/Up_(2009_film)
-Pregnancy loss,The Haunting,1999,Crain's children were stillborn (backstory),None,1.0,Missed,https://en.wikipedia.org/wiki/The_Haunting_(1999_film)
-Pregnancy loss,The Favourite,2018,"The queen's rabbits stand for children she lost, including miscarriages",None,1.0,Missed,https://en.wikipedia.org/wiki/The_Favourite_(2018_film)
-Alcohol or drugs,Cronos,1993,Angel gives Gris alcohol,None,1.0,Missed,https://en.wikipedia.org/wiki/Cronos_(film)
-Violence,The Last Starfighter,1984,Killing or physical attacks,Mild,1.0,Caught,https://en.wikipedia.org/wiki/The_Last_Starfighter
-Violence,Peter Pan,1953,Killing or physical attacks,Mild,1.0,Caught,https://en.wikipedia.org/wiki/Peter_Pan_(1953_film)
-Violence,Moana,2016,Killing or physical attacks,Mild,1.0,Caught,https://en.wikipedia.org/wiki/Moana_(2016_film)
-Violence,Up,2009,Killing or physical attacks,Mild,1.0,Caught,https://en.wikipedia.org/wiki/Up_(2009_film)
-Violence,The Princess Bride,1987,Killing or physical attacks,Mild,1.0,Caught,https://en.wikipedia.org/wiki/The_Princess_Bride
-Violence,The Incredible Hulk,2008,Killing or physical attacks,Moderate,1.0,Caught,https://en.wikipedia.org/wiki/The_Incredible_Hulk_(film)
-Violence,The Haunting,1999,Killing or physical attacks,Moderate,1.0,Caught,https://en.wikipedia.org/wiki/The_Haunting_(1999_film)
-Violence,Captain America: The First Avenger,2011,Killing or physical attacks,Moderate,1.0,Caught,https://en.wikipedia.org/wiki/Captain_America:_The_First_Avenger
-Violence,The Count of Monte Cristo,2002,Killing or physical attacks,Moderate,1.0,Caught,https://en.wikipedia.org/wiki/The_Count_of_Monte_Cristo_(2002_film)
-Violence,Mortal Kombat,1995,Killing or physical attacks,Moderate,1.0,Caught,https://en.wikipedia.org/wiki/Mortal_Kombat_(1995_film)
-Violence,Superman Returns,2006,Killing or physical attacks,Moderate,1.0,Caught,https://en.wikipedia.org/wiki/Superman_Returns
-Violence,Hollywood Homicide,2003,Killing or physical attacks,Moderate,1.0,Caught,https://en.wikipedia.org/wiki/Hollywood_Homicide
-Violence,A Quiet Place,2018,Killing or physical attacks,Severe,1.0,Caught,https://en.wikipedia.org/wiki/A_Quiet_Place
-Violence,Iron Man,2008,Killing or physical attacks,Moderate,1.0,Caught,https://en.wikipedia.org/wiki/Iron_Man_(2008_film)
-Violence,Venom: Let There Be Carnage,2021,Killing or physical attacks,Moderate,1.0,Caught,https://en.wikipedia.org/wiki/Venom:_Let_There_Be_Carnage
-Violence,Ballerina,2023,Killing or physical attacks,Severe,1.0,Caught,https://en.wikipedia.org/wiki/Ballerina_(2023_film)
-Violence,District 9,2009,Killing or physical attacks,Severe,1.0,Caught,https://en.wikipedia.org/wiki/District_9
-Violence,The Handmaiden,2016,Killing or physical attacks,Moderate,1.0,Caught,https://en.wikipedia.org/wiki/The_Handmaiden
-Violence,Blade Runner,1982,Killing or physical attacks,Moderate,1.0,Caught,https://en.wikipedia.org/wiki/Blade_Runner
-Violence,Bobby,2006,Killing or physical attacks,Moderate,1.0,Caught,https://en.wikipedia.org/wiki/Bobby_(2006_film)
-Violence,Cronos,1993,Killing or physical attacks,Severe,1.0,Caught,https://en.wikipedia.org/wiki/Cronos_(film)
-Violence,Annihilation,2018,Killing or physical attacks,Severe,1.0,Caught,https://en.wikipedia.org/wiki/Annihilation_(film)
-Violence,Spy Game,2001,Killing or physical attacks,Moderate,1.0,Caught,https://en.wikipedia.org/wiki/Spy_Game
-Violence,Ricochet,1991,Killing or physical attacks,Severe,1.0,Caught,https://en.wikipedia.org/wiki/Ricochet_(1991_film)
-Violence,Hacksaw Ridge,2016,Killing or physical attacks,Severe,1.0,Caught,https://en.wikipedia.org/wiki/Hacksaw_Ridge
-Violence,The Deer Hunter,1978,Killing or physical attacks,Severe,1.0,Caught,https://en.wikipedia.org/wiki/The_Deer_Hunter
-Violence,The Equalizer 3,2023,Killing or physical attacks,Severe,1.0,Caught,https://en.wikipedia.org/wiki/The_Equalizer_3
-Violence,Con Air,1997,Killing or physical attacks,Severe,1.0,Caught,https://en.wikipedia.org/wiki/Con_Air
-Violence,The Drama,2026,Killing or physical attacks,Mild,0.6,Caught,https://en.wikipedia.org/wiki/The_Drama_(film)
-Self-harm or suicide,The Artist,2011,Valentin is about to attempt suicide,Moderate,1.0,Caught,https://en.wikipedia.org/wiki/The_Artist_(film)
-Self-harm or suicide,The Handmaiden,2016,Hideko is given opium to use for suicide,Severe,1.0,Caught,https://en.wikipedia.org/wiki/The_Handmaiden
-Self-harm or suicide,Annihilation,2018,Kane kills himself with a grenade,Moderate,1.0,Caught,https://en.wikipedia.org/wiki/Annihilation_(film)
-Self-harm or suicide,The Deer Hunter,1978,Nick dies playing Russian roulette,Severe,1.0,Caught,https://en.wikipedia.org/wiki/The_Deer_Hunter
-Sexual content,The Curious Case of Benjamin Button,2008,Benjamin and Daisy have sex,Mild,1.0,Caught,https://en.wikipedia.org/wiki/The_Curious_Case_of_Benjamin_Button_(film)
-Sexual content,Ballerina,2023,Sex trafficking and filmed assaults,Mild,1.0,Caught,https://en.wikipedia.org/wiki/Ballerina_(2023_film)
-Sexual content,The Handmaiden,2016,Several sex scenes and an attempted rape,Severe,1.0,Caught,https://en.wikipedia.org/wiki/The_Handmaiden
-Sexual content,Blade Runner,1982,Zhora works at a strip club,Mild,1.0,Caught,https://en.wikipedia.org/wiki/Blade_Runner
-Sexual content,Ricochet,1991,Styles is drugged and raped,Mild,1.0,Caught,https://en.wikipedia.org/wiki/Ricochet_(1991_film)
-Sexual content,The Deer Hunter,1978,Mike and Linda begin a sexual relationship,Mild,1.0,Caught,https://en.wikipedia.org/wiki/The_Deer_Hunter
-Sexual content,The Favourite,2018,The queen has sex with Sarah and Abigail,Moderate,1.0,Caught,https://en.wikipedia.org/wiki/The_Favourite_(2018_film)
-Animal harm,Wicked,2024,A frightened lion cub is caged,Mild,1.0,Caught,https://en.wikipedia.org/wiki/Wicked_(2024_film)
-Animal harm,Migration,2023,A chef captures the ducks to kill them,Mild,1.0,Caught,https://en.wikipedia.org/wiki/Migration_(2023_film)
-Animal harm,Up,2009,"Muntz hunts Kevin, who is injured",Mild,1.0,Caught,https://en.wikipedia.org/wiki/Up_(2009_film)
-Animal harm,The Deer Hunter,1978,Mike shoots a deer,Mild,1.0,Caught,https://en.wikipedia.org/wiki/The_Deer_Hunter
-Animal harm,The Favourite,2018,Abigail mistreats a rabbit,Mild,1.0,Caught,https://en.wikipedia.org/wiki/The_Favourite_(2018_film)
-Alcohol or drugs,The Princess Bride,1987,Inigo is found drunk,Mild,1.0,Caught,https://en.wikipedia.org/wiki/The_Princess_Bride
-Alcohol or drugs,Logan Lucky,2017,Drinks at Clyde's bar,Mild,1.0,Caught,https://en.wikipedia.org/wiki/Logan_Lucky
-Alcohol or drugs,The Artist,2011,Valentin burns his films while drunk,Mild,1.0,Caught,https://en.wikipedia.org/wiki/The_Artist_(film)
-Alcohol or drugs,Bobby,2006,Two characters take acid; a singer is an alcoholic,Moderate,1.0,Caught,https://en.wikipedia.org/wiki/Bobby_(2006_film)
-Alcohol or drugs,Ballerina,2023,Choi drugs his victims,Moderate,1.0,Caught,https://en.wikipedia.org/wiki/Ballerina_(2023_film)
-Alcohol or drugs,The Handmaiden,2016,Wine spiked with opium,Moderate,1.0,Caught,https://en.wikipedia.org/wiki/The_Handmaiden
-Alcohol or drugs,Ricochet,1991,Styles is injected with heroin and cocaine,Moderate,1.0,Caught,https://en.wikipedia.org/wiki/Ricochet_(1991_film)
-Alcohol or drugs,Hacksaw Ridge,2016,Desmond's father threatens his mother while drunk,Moderate,1.0,Caught,https://en.wikipedia.org/wiki/Hacksaw_Ridge
-Alcohol or drugs,The Deer Hunter,1978,Nick is addicted to drugs,Moderate,1.0,Caught,https://en.wikipedia.org/wiki/The_Deer_Hunter
-Alcohol or drugs,The Equalizer 3,2023,Vincent is forced to overdose,Mild,1.0,Caught,https://en.wikipedia.org/wiki/The_Equalizer_3
-Alcohol or drugs,The Favourite,2018,Abigail drugs Sarah's tea,Mild,1.0,Caught,https://en.wikipedia.org/wiki/The_Favourite_(2018_film)
-Alcohol or drugs,Con Air,1997,A drunk man attacks Poe,Moderate,1.0,Caught,https://en.wikipedia.org/wiki/Con_Air
-Alcohol or drugs,The Drama,2026,The DJ smokes heroin,Moderate,0.8,Caught,https://en.wikipedia.org/wiki/The_Drama_(film)
+warning,film,year,plot_says,gemini_severity,gemini_confidence,result,new_rating,wikipedia
+Self-harm or suicide,The Princess Bride,1987,Buttercup threatens to kill herself and later nearly does,None,1.0,Missed,Moderate,https://en.wikipedia.org/wiki/The_Princess_Bride
+Self-harm or suicide,The Haunting,1999,Crain's wife Renee killed herself (backstory),None,1.0,Missed,Mild,https://en.wikipedia.org/wiki/The_Haunting_(1999_film)
+Self-harm or suicide,Captain America: The First Avenger,2011,Kruger kills himself with a cyanide capsule,None,1.0,Missed,Mild,https://en.wikipedia.org/wiki/Captain_America:_The_First_Avenger
+Self-harm or suicide,The Count of Monte Cristo,2002,Edmond learns that his father died by suicide,None,1.0,Missed,Moderate,https://en.wikipedia.org/wiki/The_Count_of_Monte_Cristo_(2002_film)
+Self-harm or suicide,Ballerina,2023,"Min-hee dies by suicide, which starts the story",None,1.0,Missed,Moderate,https://en.wikipedia.org/wiki/Ballerina_(2023_film)
+Self-harm or suicide,The Equalizer 3,2023,McCall considers suicide after being shot,None,1.0,Missed,Mild,https://en.wikipedia.org/wiki/The_Equalizer_3
+Pregnancy loss,Up,2009,Ellie has a miscarriage,None,1.0,Missed,Moderate,https://en.wikipedia.org/wiki/Up_(2009_film)
+Pregnancy loss,The Haunting,1999,Crain's children were stillborn (backstory),None,1.0,Missed,Mild,https://en.wikipedia.org/wiki/The_Haunting_(1999_film)
+Pregnancy loss,The Favourite,2018,"The queen's rabbits stand for children she lost, including miscarriages",None,1.0,Missed,Moderate,https://en.wikipedia.org/wiki/The_Favourite_(2018_film)
+Alcohol or drugs,Cronos,1993,Angel gives Gris alcohol,None,1.0,Missed,Mild,https://en.wikipedia.org/wiki/Cronos_(film)
+Violence,The Last Starfighter,1984,Killing or physical attacks,Mild,1.0,Caught,Moderate,https://en.wikipedia.org/wiki/The_Last_Starfighter
+Violence,Peter Pan,1953,Killing or physical attacks,Mild,1.0,Caught,Moderate,https://en.wikipedia.org/wiki/Peter_Pan_(1953_film)
+Violence,Moana,2016,Killing or physical attacks,Mild,1.0,Caught,Moderate,https://en.wikipedia.org/wiki/Moana_(2016_film)
+Violence,Up,2009,Killing or physical attacks,Mild,1.0,Caught,Moderate,https://en.wikipedia.org/wiki/Up_(2009_film)
+Violence,The Princess Bride,1987,Killing or physical attacks,Mild,1.0,Caught,Moderate,https://en.wikipedia.org/wiki/The_Princess_Bride
+Violence,The Incredible Hulk,2008,Killing or physical attacks,Moderate,1.0,Caught,Moderate,https://en.wikipedia.org/wiki/The_Incredible_Hulk_(film)
+Violence,The Haunting,1999,Killing or physical attacks,Moderate,1.0,Caught,Moderate,https://en.wikipedia.org/wiki/The_Haunting_(1999_film)
+Violence,Captain America: The First Avenger,2011,Killing or physical attacks,Moderate,1.0,Caught,Moderate,https://en.wikipedia.org/wiki/Captain_America:_The_First_Avenger
+Violence,The Count of Monte Cristo,2002,Killing or physical attacks,Moderate,1.0,Caught,Moderate,https://en.wikipedia.org/wiki/The_Count_of_Monte_Cristo_(2002_film)
+Violence,Mortal Kombat,1995,Killing or physical attacks,Moderate,1.0,Caught,Moderate,https://en.wikipedia.org/wiki/Mortal_Kombat_(1995_film)
+Violence,Superman Returns,2006,Killing or physical attacks,Moderate,1.0,Caught,Moderate,https://en.wikipedia.org/wiki/Superman_Returns
+Violence,Hollywood Homicide,2003,Killing or physical attacks,Moderate,1.0,Caught,Moderate,https://en.wikipedia.org/wiki/Hollywood_Homicide
+Violence,A Quiet Place,2018,Killing or physical attacks,Severe,1.0,Caught,Severe,https://en.wikipedia.org/wiki/A_Quiet_Place
+Violence,Iron Man,2008,Killing or physical attacks,Moderate,1.0,Caught,Moderate,https://en.wikipedia.org/wiki/Iron_Man_(2008_film)
+Violence,Venom: Let There Be Carnage,2021,Killing or physical attacks,Moderate,1.0,Caught,Moderate,https://en.wikipedia.org/wiki/Venom:_Let_There_Be_Carnage
+Violence,Ballerina,2023,Killing or physical attacks,Severe,1.0,Caught,Severe,https://en.wikipedia.org/wiki/Ballerina_(2023_film)
+Violence,District 9,2009,Killing or physical attacks,Severe,1.0,Caught,Severe,https://en.wikipedia.org/wiki/District_9
+Violence,The Handmaiden,2016,Killing or physical attacks,Moderate,1.0,Caught,Severe,https://en.wikipedia.org/wiki/The_Handmaiden
+Violence,Blade Runner,1982,Killing or physical attacks,Moderate,1.0,Caught,Severe,https://en.wikipedia.org/wiki/Blade_Runner
+Violence,Bobby,2006,Killing or physical attacks,Moderate,1.0,Caught,Severe,https://en.wikipedia.org/wiki/Bobby_(2006_film)
+Violence,Cronos,1993,Killing or physical attacks,Severe,1.0,Caught,Severe,https://en.wikipedia.org/wiki/Cronos_(film)
+Violence,Annihilation,2018,Killing or physical attacks,Severe,1.0,Caught,Severe,https://en.wikipedia.org/wiki/Annihilation_(film)
+Violence,Spy Game,2001,Killing or physical attacks,Moderate,1.0,Caught,Severe,https://en.wikipedia.org/wiki/Spy_Game
+Violence,Ricochet,1991,Killing or physical attacks,Severe,1.0,Caught,Severe,https://en.wikipedia.org/wiki/Ricochet_(1991_film)
+Violence,Hacksaw Ridge,2016,Killing or physical attacks,Severe,1.0,Caught,Severe,https://en.wikipedia.org/wiki/Hacksaw_Ridge
+Violence,The Deer Hunter,1978,Killing or physical attacks,Severe,1.0,Caught,Severe,https://en.wikipedia.org/wiki/The_Deer_Hunter
+Violence,The Equalizer 3,2023,Killing or physical attacks,Severe,1.0,Caught,Severe,https://en.wikipedia.org/wiki/The_Equalizer_3
+Violence,Con Air,1997,Killing or physical attacks,Severe,1.0,Caught,Severe,https://en.wikipedia.org/wiki/Con_Air
+Violence,The Drama,2026,Killing or physical attacks,Mild,0.6,Caught,Moderate,https://en.wikipedia.org/wiki/The_Drama_(film)
+Self-harm or suicide,The Artist,2011,Valentin is about to attempt suicide,Moderate,1.0,Caught,Moderate,https://en.wikipedia.org/wiki/The_Artist_(film)
+Self-harm or suicide,The Handmaiden,2016,Hideko is given opium to use for suicide,Severe,1.0,Caught,Severe,https://en.wikipedia.org/wiki/The_Handmaiden
+Self-harm or suicide,Annihilation,2018,Kane kills himself with a grenade,Moderate,1.0,Caught,Severe,https://en.wikipedia.org/wiki/Annihilation_(film)
+Self-harm or suicide,The Deer Hunter,1978,Nick dies playing Russian roulette,Severe,1.0,Caught,Severe,https://en.wikipedia.org/wiki/The_Deer_Hunter
+Sexual content,The Curious Case of Benjamin Button,2008,Benjamin and Daisy have sex,Mild,1.0,Caught,Moderate,https://en.wikipedia.org/wiki/The_Curious_Case_of_Benjamin_Button_(film)
+Sexual content,Ballerina,2023,Sex trafficking and filmed assaults,Mild,1.0,Caught,Severe,https://en.wikipedia.org/wiki/Ballerina_(2023_film)
+Sexual content,The Handmaiden,2016,Several sex scenes and an attempted rape,Severe,1.0,Caught,Severe,https://en.wikipedia.org/wiki/The_Handmaiden
+Sexual content,Blade Runner,1982,Zhora works at a strip club,Mild,1.0,Caught,Moderate,https://en.wikipedia.org/wiki/Blade_Runner
+Sexual content,Ricochet,1991,Styles is drugged and raped,Mild,1.0,Caught,Severe,https://en.wikipedia.org/wiki/Ricochet_(1991_film)
+Sexual content,The Deer Hunter,1978,Mike and Linda begin a sexual relationship,Mild,1.0,Caught,Moderate,https://en.wikipedia.org/wiki/The_Deer_Hunter
+Sexual content,The Favourite,2018,The queen has sex with Sarah and Abigail,Moderate,1.0,Caught,Moderate,https://en.wikipedia.org/wiki/The_Favourite_(2018_film)
+Animal harm,Wicked,2024,A frightened lion cub is caged,Mild,1.0,Caught,Moderate,https://en.wikipedia.org/wiki/Wicked_(2024_film)
+Animal harm,Migration,2023,A chef captures the ducks to kill them,Mild,1.0,Caught,Moderate,https://en.wikipedia.org/wiki/Migration_(2023_film)
+Animal harm,Up,2009,"Muntz hunts Kevin, who is injured",Mild,1.0,Caught,Moderate,https://en.wikipedia.org/wiki/Up_(2009_film)
+Animal harm,The Deer Hunter,1978,Mike shoots a deer,Mild,1.0,Caught,Moderate,https://en.wikipedia.org/wiki/The_Deer_Hunter
+Animal harm,The Favourite,2018,Abigail mistreats a rabbit,Mild,1.0,Caught,Moderate,https://en.wikipedia.org/wiki/The_Favourite_(2018_film)
+Alcohol or drugs,The Princess Bride,1987,Inigo is found drunk,Mild,1.0,Caught,Mild,https://en.wikipedia.org/wiki/The_Princess_Bride
+Alcohol or drugs,Logan Lucky,2017,Drinks at Clyde's bar,Mild,1.0,Caught,Mild,https://en.wikipedia.org/wiki/Logan_Lucky
+Alcohol or drugs,The Artist,2011,Valentin burns his films while drunk,Mild,1.0,Caught,Mild,https://en.wikipedia.org/wiki/The_Artist_(film)
+Alcohol or drugs,Bobby,2006,Two characters take acid; a singer is an alcoholic,Moderate,1.0,Caught,Moderate,https://en.wikipedia.org/wiki/Bobby_(2006_film)
+Alcohol or drugs,Ballerina,2023,Choi drugs his victims,Moderate,1.0,Caught,Moderate,https://en.wikipedia.org/wiki/Ballerina_(2023_film)
+Alcohol or drugs,The Handmaiden,2016,Wine spiked with opium,Moderate,1.0,Caught,Moderate,https://en.wikipedia.org/wiki/The_Handmaiden
+Alcohol or drugs,Ricochet,1991,Styles is injected with heroin and cocaine,Moderate,1.0,Caught,Severe,https://en.wikipedia.org/wiki/Ricochet_(1991_film)
+Alcohol or drugs,Hacksaw Ridge,2016,Desmond's father threatens his mother while drunk,Moderate,1.0,Caught,Moderate,https://en.wikipedia.org/wiki/Hacksaw_Ridge
+Alcohol or drugs,The Deer Hunter,1978,Nick is addicted to drugs,Moderate,1.0,Caught,Moderate,https://en.wikipedia.org/wiki/The_Deer_Hunter
+Alcohol or drugs,The Equalizer 3,2023,Vincent is forced to overdose,Mild,1.0,Caught,Moderate,https://en.wikipedia.org/wiki/The_Equalizer_3
+Alcohol or drugs,The Favourite,2018,Abigail drugs Sarah's tea,Mild,1.0,Caught,Moderate,https://en.wikipedia.org/wiki/The_Favourite_(2018_film)
+Alcohol or drugs,Con Air,1997,A drunk man attacks Poe,Moderate,1.0,Caught,Mild,https://en.wikipedia.org/wiki/Con_Air
+Alcohol or drugs,The Drama,2026,The DJ smokes heroin,Moderate,0.8,Caught,Moderate,https://en.wikipedia.org/wiki/The_Drama_(film)
