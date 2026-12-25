@@ -197,6 +197,7 @@ INSTRUCTIONS:
 - Before rating, check the plot for each category. If the plot describes something, that category's severity must be at least 1.
 - Count content that is shown, told as backstory, threatened, or attempted. Say in the notes if it is not shown on screen.
 - Plots leave things out. If the plot does not mention something, that does not mean it is absent.
+- A severity above 0 needs a specific event you can name in the spoiler_full notes. Themes, symbols, and mood are not enough. If your notes would say it does not happen, the severity is 0.
 - Each category's "confidence" must be scored INDEPENDENTLY for THAT category. Do not reuse a single overall confidence across categories.
 - For each category, ask yourself: "How specifically and confidently do I recall this aspect of this film?"
   * 1.0 = I can recall specific scenes / details supporting my severity rating for THIS category
@@ -209,8 +210,9 @@ INSTRUCTIONS:
   * spoiler_free notes: brief, generic description with NO plot reveals, character names, or specific scenes (e.g. "Multiple intense fight scenes with blood")
   * spoiler_full notes: may reference specific scenes, characters, twists, or endings (e.g. "Vincent shoots Marvin in the face during the car ride after the diner robbery")
 - severity and confidence values MUST be identical between spoiler_free and spoiler_full for the same category — they describe the film's content itself, not the description style. Only the notes text changes.
-- self_harm_suicide: does the film include self-harm, suicide, attempts, threats, or suicidal thoughts in any form, including a character's death before the story starts?
+- self_harm_suicide: does the film include self-harm, suicide, attempts, threats, or suicidal thoughts in any form, including a character's suicide before the story starts? Thoughts about death in general, natural death, murder, and dying to save others do not count.
 - miscarriage_pregnancy_loss: does the film include miscarriage, stillbirth, or other pregnancy loss, even briefly, without dialogue, or as backstory?
+- animal_abuse: is an animal hurt, killed, or mistreated, including hunting? Artificial animals and animals that are treated well do not count.
 - flashing_lights: does the film contain strobe effects, rapid cuts, or flashing visuals that could trigger photosensitive epilepsy? Be specific.
 
 Return ONLY valid JSON, no markdown fences, no commentary:
