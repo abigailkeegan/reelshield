@@ -43,7 +43,6 @@ import sqlite3  # noqa: E402
 from backend.cluster_engine import WARNING_CATEGORIES  # noqa: E402
 
 DEFAULT_DB = os.environ.get("DB_PATH", "./data/movie_cache.db")
-GEMINI_MODEL = "models/gemini-2.5-flash"
 
 
 # ── Pure helpers (no Gemini, no DB) ──────────────────────────────────────────
@@ -187,12 +186,7 @@ def main() -> None:
     api_key = os.environ.get("GEMINI_API_KEY", "")
     if not api_key:
         sys.exit("GEMINI_API_KEY is not set. Export it before running a real backfill.")
-    import google.generativeai as genai
-    genai.configure(api_key=api_key)
-    model = genai.GenerativeModel(
-        model_name=GEMINI_MODEL,
-        generation_config={"temperature": 0.1, "top_p": 0.9, "max_output_tokens": 8000},
-    )
+    from backend import gemini
 
     done = 0
     fallback = 0
@@ -200,8 +194,7 @@ def main() -> None:
         genres = ", ".join(meta.get("genres") or [])
         prompt = _build_prompt(title, year, genres, warn["spoiler_free"])
         try:
-            resp = model.generate_content(prompt)
-            notes = parse_gemini_json(resp.text)
+            notes = parse_gemini_json(gemini.generate(prompt))
             if not isinstance(notes, dict):
                 raise ValueError("Gemini did not return a JSON object")
             status = "OK"

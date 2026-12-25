@@ -10,7 +10,7 @@ from typing import Optional, Dict, List
 import numpy as np
 import requests as req
 from flask import Flask, render_template, request, jsonify, session
-import google.generativeai as genai
+from backend import gemini
 from backend.comfort_distance_recommender import comfort_find_movies, comfort_group_movies
 from backend.embeddings import (
     MODEL_NAME as EMBED_MODEL_NAME,
@@ -35,12 +35,6 @@ if not TMDB_API_KEY or not GEMINI_API_KEY:
         "Missing API keys. Set TMDB_API_KEY and GEMINI_API_KEY "
         "in your .env file or environment variables."
     )
-
-genai.configure(api_key=GEMINI_API_KEY)
-gemini_model = genai.GenerativeModel(
-    model_name="models/gemini-2.5-flash",
-    generation_config={"temperature": 0.1, "top_p": 0.9, "max_output_tokens": 8000}
-)
 
 TMDB_BASE = "https://api.themoviedb.org/3"
 DB_PATH   = os.environ.get("DB_PATH", "/data/movie_cache.db")
@@ -195,6 +189,7 @@ INSTRUCTIONS:
 - Before rating, check the plot for each category. If the plot describes something, that category's severity must be at least 1.
 - Count content that is shown, told as backstory, threatened, or attempted. Say in the notes if it is not shown on screen.
 - Plots leave things out. If the plot does not mention something, that does not mean it is absent.
+- A severity above 0 needs a specific event you can name in the spoiler_full notes. Themes, symbols, and mood are not enough. If your notes would say it does not happen, the severity is 0.
 - Each category's "confidence" must be scored INDEPENDENTLY for THAT category. Do not reuse a single overall confidence across categories.
 - For each category, ask yourself: "How specifically and confidently do I recall this aspect of this film?"
   * 1.0 = I can recall specific scenes / details supporting my severity rating for THIS category
@@ -207,8 +202,9 @@ INSTRUCTIONS:
   * spoiler_free notes: brief, generic description with NO plot reveals, character names, or specific scenes (e.g. "Multiple intense fight scenes with blood")
   * spoiler_full notes: may reference specific scenes, characters, twists, or endings (e.g. "Vincent shoots Marvin in the face during the car ride after the diner robbery")
 - severity and confidence values MUST be identical between spoiler_free and spoiler_full for the same category — they describe the film's content itself, not the description style. Only the notes text changes.
-- self_harm_suicide: does the film include self-harm, suicide, attempts, threats, or suicidal thoughts in any form, including a character's death before the story starts?
+- self_harm_suicide: does the film include self-harm, suicide, attempts, threats, or suicidal thoughts in any form, including a character's suicide before the story starts? Thoughts about death in general, natural death, murder, and dying to save others do not count.
 - miscarriage_pregnancy_loss: does the film include miscarriage, stillbirth, or other pregnancy loss, even briefly, without dialogue, or as backstory?
+- animal_abuse: is an animal hurt, killed, or mistreated, including hunting? Artificial animals and animals that are treated well do not count.
 - flashing_lights: does the film contain strobe effects, rapid cuts, or flashing visuals that could trigger photosensitive epilepsy? Be specific.
 
 Return ONLY valid JSON, no markdown fences, no commentary:
@@ -381,23 +377,26 @@ class GeminiError(Exception):
     """Gemini failed, or returned something we can't use."""
 
 
-def call_gemini(prompt: str, retries: int = 4) -> str:
+def call_gemini(prompt: str, retries: int = 4, thinking: str = "low") -> str:
     for attempt in range(retries):
         try:
-            return gemini_model.generate_content(prompt).text.strip()
+            return gemini.generate(prompt, thinking)
         except Exception as e:
             msg = str(e)
             if "429" not in msg and "resource exhausted" not in msg.lower().replace("_", " "):
                 raise GeminiError(msg) from e
+            if attempt == 0:
+                # Says which limit was hit. Leaves out the project number.
+                print("Gemini limit:", re.sub(r"projects/\S+|\d{9,}", "[project]", " ".join(msg.split()))[:900])
             wait = 5 * (attempt + 1)
             print(f"Rate limited. Waiting {wait}s (retry {attempt+1}/{retries})...")
             time.sleep(wait)
     raise GeminiError("Rate limit exceeded. Please wait a minute and try again.")
 
 
-def ask_gemini_json(prompt: str, kind: type = dict):
+def ask_gemini_json(prompt: str, kind: type = dict, thinking: str = "low"):
     """Ask for a JSON object (kind=dict) or array (kind=list)."""
-    text = call_gemini(prompt)
+    text = call_gemini(prompt, thinking=thinking)
     opening, closing = ("{", "}") if kind is dict else ("[", "]")
     start, end = text.find(opening), text.rfind(closing) + 1
     if start < 0 or end <= start:
@@ -893,12 +892,13 @@ class ContentWarningGenerator:
             genres   = ", ".join((movie_data.get("genres") or [])),
             plot     = plot["text"] if plot else "Not available"
         )
-        warnings = ask_gemini_json(prompt)
+        warnings = ask_gemini_json(prompt, thinking="medium")
         if not is_complete(warnings.get("spoiler_free")):
             raise GeminiError("Gemini did not rate every warning category.")
         # The page falls back to spoiler_free when spoiler_full is missing.
         if not is_complete(warnings.get("spoiler_full")):
             warnings.pop("spoiler_full", None)
+        warnings["model"] = gemini.MODEL
         # Left unset if Wikipedia was down, so reassess_warnings.py --all retries it.
         warnings.pop("plot_source", None)
         if looked_up:

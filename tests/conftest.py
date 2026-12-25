@@ -3,7 +3,7 @@ Shared pytest fixtures for backend and frontend tests.
 
 Both tests/test_app.py and tests/test_frontend.py use the `client`
 fixture below to spin up the Flask app against an in-memory SQLite
-database with the Gemini SDK mocked out.
+database with Gemini mocked out.
 """
 import json
 import os
@@ -49,12 +49,8 @@ def client(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "test_gemini_key")
     monkeypatch.setenv("DB_PATH", ":memory:")
 
-    import unittest.mock as mock
-    mock_genai = mock.MagicMock()
-    mock_model = mock.MagicMock()
-    mock_model.generate_content.return_value.text = json.dumps(MOCK_WARNINGS)
-    mock_genai.GenerativeModel.return_value = mock_model
-    monkeypatch.setitem(sys.modules, 'google.generativeai', mock_genai)
+    from backend import gemini
+    monkeypatch.setattr(gemini, "generate", lambda *a, **k: json.dumps(MOCK_WARNINGS))
 
     import importlib
     import backend.app as app_module

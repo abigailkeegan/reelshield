@@ -1,5 +1,6 @@
 """Find a film's plot on Wikipedia, matched by IMDb ID so remakes don't mix."""
 import re
+import time
 
 import requests
 
@@ -13,9 +14,15 @@ MAX_CHARS = 8000
 
 def _api(host, **params):
     params.update(format="json", formatversion=2)
-    r = requests.get(f"https://{host}/w/api.php", params=params, headers=HEADERS, timeout=10)
-    r.raise_for_status()
-    return r.json()
+    for attempt in range(3):
+        r = requests.get(f"https://{host}/w/api.php", params=params, headers=HEADERS, timeout=10)
+        r.raise_for_status()
+        data = r.json()
+        # A busy server answers 200 with an "error" and no results.
+        if "error" not in data:
+            return data
+        time.sleep(2 * (attempt + 1))
+    raise requests.RequestException(data["error"].get("code", "unknown error"))
 
 
 def fetch_plot(imdb_id):

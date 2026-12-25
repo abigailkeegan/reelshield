@@ -10,6 +10,10 @@ on:
         description: Films to recheck (0 means all that are left)
         default: '5'
         required: true
+      start_over:
+        description: Ignore earlier runs and start over
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -28,6 +32,7 @@ jobs:
       - run: pip install -r requirements.txt
 
       - name: Continue from the last run
+        if: ${{ !inputs.start_over }}
         run: |
           if git fetch origin rechecked-warnings; then
             git checkout FETCH_HEAD -- data/movie_cache.seed.db
@@ -43,6 +48,7 @@ jobs:
         run: timeout 320m python -u backend/reassess_warnings.py --all --limit "$LIMIT" || test $? -eq 124
 
       - name: Save results
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

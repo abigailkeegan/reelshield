@@ -13,6 +13,7 @@
 | `REELSHIELD_CACHE_REPO` | No | HF Dataset to hydrate `movie_cache.db` and the `.pkl` model artifacts from on cold start. Defaults to `abigailkeegan/reelshield-cache`. |
 | `CLUSTER_MODEL_PATH` | No | Override path for the K-Means model. Defaults to `/data/cluster_model.pkl`. |
 | `MPA_MODEL_PATH` | No | Override path for the MPA classifier. Defaults to `/data/mpa_classifier.pkl`. |
+| `GEMINI_MODEL` | No | Gemini model to use. Defaults to `gemini-3.5-flash-lite`. |
 | `PROMPT_ADMIN_TOKEN` | No | Admin token that unlocks the runtime "AI Prompt" editor. The prompt template is shared by all visitors, so editing is disabled unless this is set; when set, the editor must be given the matching token to save or reset. Leave unset to keep the prompt read-only. |
 
 ## API

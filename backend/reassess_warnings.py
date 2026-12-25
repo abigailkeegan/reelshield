@@ -115,6 +115,8 @@ def main() -> None:
             time.sleep(args.delay)
 
     print(f"\nDone: {updated} now have content warnings, {still_zero} re-confirmed clean, {failed} failed/kept.")
+    if targets and not (updated or still_zero):
+        sys.exit(1)
 
 
 if __name__ == "__main__":
