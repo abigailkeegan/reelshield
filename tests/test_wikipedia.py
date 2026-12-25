@@ -44,6 +44,16 @@ def test_bad_ids_are_not_looked_up(monkeypatch, imdb_id):
     assert wikipedia.fetch_plot(imdb_id) is None
 
 
+def test_busy_server_is_an_outage_not_a_missing_plot(monkeypatch):
+    class Busy:
+        def raise_for_status(self): pass
+        def json(self): return {"error": {"code": "ratelimited"}}
+    monkeypatch.setattr(wikipedia.requests, "get", lambda *a, **k: Busy())
+    monkeypatch.setattr(wikipedia.time, "sleep", lambda s: None)
+    with pytest.raises(requests.RequestException):
+        wikipedia.fetch_plot("tt1049413")
+
+
 def test_plot_reaches_gemini_and_its_source_is_saved(client, app_module, monkeypatch):  # noqa: F811
     source = {"title": "Up (2009 film)", "url": "https://example.org/up"}
     monkeypatch.setattr(app_module, "fetch_plot", lambda i: {**source, "text": "Ellie has a {miscarriage}."})

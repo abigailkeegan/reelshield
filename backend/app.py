@@ -37,9 +37,11 @@ if not TMDB_API_KEY or not GEMINI_API_KEY:
     )
 
 genai.configure(api_key=GEMINI_API_KEY)
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL") or "gemini-3.5-flash-lite"
+# Gemini 3 ignores temperature and top_p, and counts its thinking as output.
 gemini_model = genai.GenerativeModel(
-    model_name="models/gemini-2.5-flash",
-    generation_config={"temperature": 0.1, "top_p": 0.9, "max_output_tokens": 8000}
+    model_name=f"models/{GEMINI_MODEL}",
+    generation_config={"max_output_tokens": 32768}
 )
 
 TMDB_BASE = "https://api.themoviedb.org/3"
@@ -389,6 +391,9 @@ def call_gemini(prompt: str, retries: int = 4) -> str:
             msg = str(e)
             if "429" not in msg and "resource exhausted" not in msg.lower().replace("_", " "):
                 raise GeminiError(msg) from e
+            if attempt == 0:
+                # Says which limit was hit. Leaves out the project number.
+                print("Gemini limit:", re.sub(r"projects/\S+|\d{9,}", "[project]", " ".join(msg.split()))[:900])
             wait = 5 * (attempt + 1)
             print(f"Rate limited. Waiting {wait}s (retry {attempt+1}/{retries})...")
             time.sleep(wait)
@@ -899,6 +904,7 @@ class ContentWarningGenerator:
         # The page falls back to spoiler_free when spoiler_full is missing.
         if not is_complete(warnings.get("spoiler_full")):
             warnings.pop("spoiler_full", None)
+        warnings["model"] = GEMINI_MODEL
         # Left unset if Wikipedia was down, so reassess_warnings.py --all retries it.
         warnings.pop("plot_source", None)
         if looked_up:

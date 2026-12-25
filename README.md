@@ -50,7 +50,7 @@ Run the tests with `python -m pytest tests/`.
 
 ## How it's built
 
-The app is Flask with a plain HTML, CSS, and JavaScript page, and SQLite for storage. Gemini 2.5 Flash writes the warnings and chat replies. Three smaller pieces use the saved warnings:
+The app is Flask with a plain HTML, CSS, and JavaScript page, and SQLite for storage. Gemini 3.5 Flash-Lite writes the warnings and chat replies. The saved films were rated by Gemini 2.5 Flash, which Google has since retired. Three smaller pieces use the saved warnings:
 
 - K-Means groups films with similar warnings.
 - Logistic regression predicts an age bucket (family, teen, or adult) and shows a badge when it confidently disagrees with the official rating. It was right for 72% of 72 test films.
