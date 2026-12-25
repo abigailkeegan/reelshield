@@ -1,7 +1,6 @@
 """A failed or incomplete check must never look like "no warnings"."""
 import copy
 import json
-import types
 
 import pytest
 import requests
@@ -29,12 +28,12 @@ def app_module(client, monkeypatch, tmp_path):
 
 
 def set_gemini(module, reply):
-    def generate(prompt):
+    def generate(prompt, thinking="low"):
         module.prompts.append(prompt)
         if isinstance(reply, Exception):
             raise reply
-        return types.SimpleNamespace(text=reply)
-    module.gemini_model.generate_content = generate
+        return reply
+    module.gemini.generate = generate
 
 
 def without(category):

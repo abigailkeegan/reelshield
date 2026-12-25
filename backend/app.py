@@ -10,7 +10,7 @@ from typing import Optional, Dict, List
 import numpy as np
 import requests as req
 from flask import Flask, render_template, request, jsonify, session
-import google.generativeai as genai
+from backend import gemini
 from backend.comfort_distance_recommender import comfort_find_movies, comfort_group_movies
 from backend.embeddings import (
     MODEL_NAME as EMBED_MODEL_NAME,
@@ -35,14 +35,6 @@ if not TMDB_API_KEY or not GEMINI_API_KEY:
         "Missing API keys. Set TMDB_API_KEY and GEMINI_API_KEY "
         "in your .env file or environment variables."
     )
-
-genai.configure(api_key=GEMINI_API_KEY)
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL") or "gemini-3.5-flash-lite"
-# Gemini 3 ignores temperature and top_p, and counts its thinking as output.
-gemini_model = genai.GenerativeModel(
-    model_name=f"models/{GEMINI_MODEL}",
-    generation_config={"max_output_tokens": 32768}
-)
 
 TMDB_BASE = "https://api.themoviedb.org/3"
 DB_PATH   = os.environ.get("DB_PATH", "/data/movie_cache.db")
@@ -385,10 +377,10 @@ class GeminiError(Exception):
     """Gemini failed, or returned something we can't use."""
 
 
-def call_gemini(prompt: str, retries: int = 4) -> str:
+def call_gemini(prompt: str, retries: int = 4, thinking: str = "low") -> str:
     for attempt in range(retries):
         try:
-            return gemini_model.generate_content(prompt).text.strip()
+            return gemini.generate(prompt, thinking)
         except Exception as e:
             msg = str(e)
             if "429" not in msg and "resource exhausted" not in msg.lower().replace("_", " "):
@@ -402,9 +394,9 @@ def call_gemini(prompt: str, retries: int = 4) -> str:
     raise GeminiError("Rate limit exceeded. Please wait a minute and try again.")
 
 
-def ask_gemini_json(prompt: str, kind: type = dict):
+def ask_gemini_json(prompt: str, kind: type = dict, thinking: str = "low"):
     """Ask for a JSON object (kind=dict) or array (kind=list)."""
-    text = call_gemini(prompt)
+    text = call_gemini(prompt, thinking=thinking)
     opening, closing = ("{", "}") if kind is dict else ("[", "]")
     start, end = text.find(opening), text.rfind(closing) + 1
     if start < 0 or end <= start:
@@ -900,13 +892,13 @@ class ContentWarningGenerator:
             genres   = ", ".join((movie_data.get("genres") or [])),
             plot     = plot["text"] if plot else "Not available"
         )
-        warnings = ask_gemini_json(prompt)
+        warnings = ask_gemini_json(prompt, thinking="medium")
         if not is_complete(warnings.get("spoiler_free")):
             raise GeminiError("Gemini did not rate every warning category.")
         # The page falls back to spoiler_free when spoiler_full is missing.
         if not is_complete(warnings.get("spoiler_full")):
             warnings.pop("spoiler_full", None)
-        warnings["model"] = GEMINI_MODEL
+        warnings["model"] = gemini.MODEL
         # Left unset if Wikipedia was down, so reassess_warnings.py --all retries it.
         warnings.pop("plot_source", None)
         if looked_up:
