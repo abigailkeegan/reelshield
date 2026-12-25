@@ -75,21 +75,21 @@
 │ Spoiler mode: Off  [○]   │
 │                          │
 │ ⚠️ Flashing Lights  Mild │
-│    ✓ Confirmed           │
+│    AI confidence: 100%   │
 │    Brief flashing...     │
 │                          │
 │ Violence & Gore  Moderate│
-│    ✓ Confirmed           │
+│    AI confidence: 100%   │
 │    Drowning, injuries... │
 │                          │
 │ Sexual Content  Moderate │
-│    ✓ Confirmed           │
+│    AI confidence: 100%   │
 │                          │
 │ Language  Mild           │
-│    ✓ Confirmed           │
+│    AI confidence: 100%   │
 │                          │
 │ Self-Harm  None          │
-│    ✓ Confirmed absent    │
+│    AI found none (100%)  │
 │                          │
 │ 🎬 Content twins         │
 │   (Adult drama cluster)  │
@@ -105,7 +105,7 @@
 - 2-column layout: warnings left, chat right — parallel use without scrolling
 - Warnings sorted by severity descending (most severe first)
 - Color-coded left border: red=severe, orange=moderate, green=mild, grey=none
-- ✓ Confirmed in green builds trust; ~% in grey signals uncertainty
+- Each card shows the AI's own confidence, or "Couldn't check" if the check failed
 - Spoiler toggle above warnings: visible but default off
 - MPA-disagreement badge sits next to the TMDB cert badge in amber when the LR classifier disagrees ≥70% confident; rendered in the same row as the cert so the comparison is the headline, not a footnote
 - Content twins (K-Means neighbors) render below warnings as a small grid; Δ = Euclidean distance in 9-dim severity space, so smaller Δ = closer content-profile match
@@ -134,10 +134,10 @@
 │ Overview blurb...       │
 │                         │
 │ ⚠️ Flashing Lights Mild  │
-│   ✓ Confirmed           │
+│   AI confidence: 100%   │
 │                         │
 │ Violence & Gore Moderate│
-│   ✓ Confirmed           │
+│   AI confidence: 100%   │
 │ ...                     │
 ├─────────────────────────┤
 │ 💬 Ask Questions        │
@@ -411,7 +411,7 @@
 | `--text` | `#e8eaf0` | Primary text |
 | `--muted` | `#8891a8` | Secondary text, labels |
 | `--accent` | `#6c8eff` | Primary interactive elements |
-| `--mild` | `#4caf50` | Mild severity, confirmed absent |
+| `--mild` | `#4caf50` | Mild severity |
 | `--moderate` | `#ff9800` | Moderate severity |
 | `--severe` | `#f44336` | Severe severity |
 | `--epi-bdr` | `#ff2222` | Epilepsy banner border |

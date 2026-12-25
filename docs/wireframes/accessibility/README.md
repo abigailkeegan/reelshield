@@ -11,7 +11,6 @@ External validation of the WCAG 2.1 AA claims in
 | Latest run | 2026-05-15 (post-remediation) |
 | Target | `http://localhost:7860/` (Docker container, parity with the live HF Space) |
 | Categories audited | accessibility |
-| Reports | [`lighthouse-home.report.html`](lighthouse-home.report.html) (human-readable), [`lighthouse-home.report.json`](lighthouse-home.report.json) (raw) |
 
 ## Score
 
@@ -44,4 +43,4 @@ npx lighthouse http://localhost:7860/ \
   --quiet
 ```
 
-The committed reports in this folder are the output of the post-remediation run; running the command above against a current container should reproduce the 100/100 score.
+The raw reports are in the git history before December 2026. The page has changed since this run, so the score needs to be checked again.
