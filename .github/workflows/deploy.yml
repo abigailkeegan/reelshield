@@ -1,0 +1,27 @@
+name: Update the live demo
+
+# Run by hand from the Actions tab. Needs the repository secret HF_TOKEN, a
+# Hugging Face token that can write to the Space and the cache dataset.
+# The Space restarts, which clears accounts and reviews made on the demo.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: deploy
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install "huggingface-hub>=0.20"
+      - name: Upload
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python .github/deploy.py

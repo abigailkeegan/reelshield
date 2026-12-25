@@ -76,7 +76,7 @@ def main() -> None:
             print(f"  {tid:<8} {t} ({y})")
         return
 
-    updated = still_zero = failed = 0
+    updated = still_zero = failed = failed_in_a_row = 0
     for i, (tid, title, year, meta) in enumerate(targets, 1):
         movie_data = {
             "title":            meta.get("title") or title,
@@ -91,10 +91,12 @@ def main() -> None:
             new = app.warning_gen.generate_warnings(movie_data, app.DEFAULT_PROMPT_TEMPLATE)
         except Exception as e:
             failed += 1
+            failed_in_a_row += 1
             print(f"  [{i}/{len(targets)}] FAIL     {title} ({year}): {e}")
             new = None
 
         if new:
+            failed_in_a_row = 0
             nsf = new["spoiler_free"]
             app.db.save_warnings(tid, new)
             nz = max((float((nsf.get(k) or {}).get("severity") or 0) for k in CATS), default=0)
@@ -104,6 +106,10 @@ def main() -> None:
             else:
                 still_zero += 1
                 print(f"  [{i}/{len(targets)}] still 0  {title} ({year})")
+
+        if failed_in_a_row == 5:
+            print("  Stopped after 5 failures in a row. Check the key and its limits, then run this again.")
+            break
 
         if i < len(targets) and args.delay > 0:
             time.sleep(args.delay)
