@@ -417,6 +417,17 @@ def is_complete(block) -> bool:
     )
 
 
+def fix_notes(warnings: Dict) -> None:
+    """Gemini sometimes nests both versions of the notes inside one block.
+    Keep only the version that belongs there, so spoilers can't leak."""
+    for name in ("spoiler_free", "spoiler_full"):
+        for w in (warnings.get(name) or {}).values():
+            if isinstance(w, dict) and not isinstance(w.get("notes"), str):
+                nested = w.get("notes")
+                own = nested.get(name) if isinstance(nested, dict) else None
+                w["notes"] = own if isinstance(own, str) else ""
+
+
 def is_clear(block, category: str) -> bool:
     """True only when the category was checked and nothing was found."""
     w = (block or {}).get(category) or {}
@@ -898,6 +909,7 @@ class ContentWarningGenerator:
         # The page falls back to spoiler_free when spoiler_full is missing.
         if not is_complete(warnings.get("spoiler_full")):
             warnings.pop("spoiler_full", None)
+        fix_notes(warnings)
         warnings["model"] = gemini.MODEL
         # Left unset if Wikipedia was down, so reassess_warnings.py --all retries it.
         warnings.pop("plot_source", None)

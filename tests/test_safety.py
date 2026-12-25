@@ -63,6 +63,22 @@ def test_failed_check_is_not_saved_and_is_retried(client, app_module, reply):
     assert app_module.db.get_warnings(597) == warnings
 
 
+def test_nested_notes_are_unpacked_without_leaking_spoilers(client, app_module):
+    warnings = copy.deepcopy(MOCK_WARNINGS)
+    warnings["spoiler_full"] = copy.deepcopy(warnings["spoiler_free"])
+    both = {"spoiler_free": "A character dies.", "spoiler_full": "Jack dies."}
+    for name in ("spoiler_free", "spoiler_full"):
+        warnings[name]["violence_gore"]["notes"] = dict(both)
+    warnings["spoiler_free"]["language"]["notes"] = {"spoiler_full": "Jack swears."}
+    warnings["spoiler_free"]["substances"]["notes"] = None
+    set_gemini(app_module, json.dumps(warnings))
+    saved = client.post("/api/load_movie", json={"tmdb_id": 597}).get_json()["warnings"]
+    assert saved["spoiler_free"]["violence_gore"]["notes"] == "A character dies."
+    assert saved["spoiler_full"]["violence_gore"]["notes"] == "Jack dies."
+    assert saved["spoiler_free"]["language"]["notes"] == ""
+    assert saved["spoiler_free"]["substances"]["notes"] == ""
+
+
 def test_failures_saved_by_older_versions_are_checked_again(client, app_module):
     zeros = {c: {"severity": 0, "confidence": 0.3, "notes": ""} for c in app_module.WARNING_CATEGORIES}
     app_module.db.save_movie(597, FILM)
