@@ -429,9 +429,10 @@ def fix_notes(warnings: Dict) -> None:
 
 
 def is_clear(block, category: str) -> bool:
-    """True only when the category was checked and nothing was found."""
+    """True only when the category was checked and nothing was found.
+    "note_only" means it isn't a warning, but there is something to know."""
     w = (block or {}).get(category) or {}
-    return w.get("severity") == 0 and (w.get("confidence") or 0) >= MIN_CLEAR_CONFIDENCE
+    return not w.get("note_only") and w.get("severity") == 0 and (w.get("confidence") or 0) >= MIN_CLEAR_CONFIDENCE
 
 
 # ─── DATABASE ─────────────────────────────────────────────────

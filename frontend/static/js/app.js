@@ -232,7 +232,7 @@ function renderAll(movie, wd, mpaPrediction) {
   const ORDER    = ['flashing_lights','violence_gore','self_harm_suicide',
     'miscarriage_pregnancy_loss','animal_abuse','sexual_content_nudity','horror_intensity','substances','language'];
   const checked  = c => !!warnings[c] && SEV[warnings[c].severity] !== undefined;
-  const rank     = c => c === 'flashing_lights' ? 9 : checked(c) ? warnings[c].severity : 4;
+  const rank     = c => c === 'flashing_lights' ? 9 : checked(c) ? warnings[c].severity + (warnings[c].note_only ? 0.5 : 0) : 4;
   const sorted   = [...ORDER].sort((a, b) => rank(b) - rank(a));
 
   const failed = document.getElementById('checkFailed');
@@ -252,7 +252,7 @@ function renderAll(movie, wd, mpaPrediction) {
         `<p class="w-notes">We can't confirm this film has no flashing lights. Check another source if you're sensitive to them.</p></div>`;
     }
     const icon    = cat === 'flashing_lights' && sev > 0 ? '&#9888;&#65039; ' : '';
-    const badge   = sev ? SEV[sev] : d.reviewed ? 'None found' : 'AI found none';
+    const badge   = d.note_only ? 'See note' : sev ? SEV[sev] : d.reviewed ? 'None found' : 'AI found none';
     const confTxt = d.reviewed ? 'Reviewed by our team' : `AI confidence: ${Math.round((d.confidence || 0) * 100)}%`;
     const aria    = `${label}: ${badge}. ${confTxt}.${d.notes?' '+d.notes:''}`;
     return `<div class="witem s${sev}" role="listitem" aria-label="${esc(aria)}">` +
