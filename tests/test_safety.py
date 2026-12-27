@@ -166,3 +166,15 @@ def test_tmdb_errors_are_handled(client, app_module, monkeypatch, status, expect
     assert res.status_code == expected
     assert "secret" not in res.get_data(as_text=True)
     assert client.post("/api/search", json={"query": "x"}).status_code == 502
+
+
+def test_recheck_keeps_reviewed_warnings():
+    from backend.reassess_warnings import keep_reviewed
+    person = {"severity": 1, "confidence": 1.0, "notes": "Checked.", "reviewed": True}
+    gemini = {"severity": 0, "confidence": 1.0, "notes": "None."}
+    saved = {b: {"animal_abuse": person, "language": gemini} for b in ("spoiler_free", "spoiler_full")}
+    new = {b: {"animal_abuse": gemini, "language": {**gemini, "severity": 2}} for b in saved}
+    keep_reviewed(saved, new)
+    for block in new.values():
+        assert block["animal_abuse"] == person
+        assert block["language"]["severity"] == 2
