@@ -4,7 +4,7 @@ ReelShield uses Gemini and TMDB to generate content warnings for movies. We buil
 
 [Live demo](https://huggingface.co/spaces/abigailkeegan/ReelShield)
 
-![Warnings and chat for one film](docs/screenshot.png)
+![The ReelShield search page](docs/screenshot.png)
 
 ## What it does
 

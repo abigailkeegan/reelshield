@@ -118,15 +118,15 @@ def test_frontend_api_calls_resolve_to_backend_routes(client):
     )
 
 
-# ─── STYLE GUIDE — DARK THEME TOKENS APPLIED ──────────────────
-def test_dark_theme_css_variables_present(client):
-    """The style guide's CSS variables should be present in the static stylesheet."""
+# ─── STYLE TOKENS ─────────────────────────────────────────────
+def test_css_variables_present(client):
+    """Every band and rating color the JS asks for should exist in the stylesheet."""
     # CSS now lives in /static/css/main.css; ensure the page links to it and
     # the file itself carries the documented design tokens.
     body = client.get('/').data.decode('utf-8')
     assert '/static/css/main.css' in body, 'Page does not link the extracted stylesheet'
 
     css = client.get('/static/css/main.css').data.decode('utf-8')
-    expected_tokens = ['--bg', '--surf', '--text', '--accent', '--severe', '--moderate', '--mild']
+    expected_tokens = [f'--{on}{c}:' for c in ('none', 'mild', 'moderate', 'severe', 'unknown') for on in ('', 'on-')]
     for token in expected_tokens:
         assert token in css, f'Style-guide token missing from stylesheet: "{token}"'

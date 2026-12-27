@@ -3,15 +3,28 @@ let currentMovie = null, currentWarningData = null, currentPrediction = null;
 let chatHistory = [];  // kept in this browser only
 const SEV  = {0:'None',1:'Mild',2:'Moderate',3:'Severe'};
 const CATS = {
-  violence_gore:'Violence & Gore', self_harm_suicide:'Self-Harm & Suicide',
-  miscarriage_pregnancy_loss:'Miscarriage / Pregnancy Loss',
-  sexual_content_nudity:'Sexual Content & Nudity', animal_abuse:'Animal Abuse',
-  substances:'Substance Use', language:'Language',
-  horror_intensity:'Horror / Intensity'
+  violence_gore:'Violence and gore', self_harm_suicide:'Self-harm and suicide',
+  miscarriage_pregnancy_loss:'Miscarriage and pregnancy loss',
+  sexual_content_nudity:'Sexual content and nudity', animal_abuse:'Animal abuse',
+  substances:'Substance use', language:'Language',
+  horror_intensity:'Horror and intensity'
+};
+// Short names for the sentence under a film's title.
+const IN_SENTENCE = {
+  violence_gore:'violence', self_harm_suicide:'self-harm or suicide',
+  miscarriage_pregnancy_loss:'pregnancy loss', sexual_content_nudity:'sexual content',
+  animal_abuse:'animal abuse', substances:'substance use', language:'strong language',
+  horror_intensity:'horror'
 };
 
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function announce(m){const r=document.getElementById('live');r.textContent='';setTimeout(()=>r.textContent=m,50);}
+const count   = (n, thing) => `${n} ${thing}${n === 1 ? '' : 's'}`;
+const listOf  = (a, word = 'and') => a.length < 2 ? a.join('') : a.length === 2 ? a.join(` ${word} `) : `${a.slice(0, -1).join(', ')}, ${word} ${a.at(-1)}`;
+const poster  = f => f.poster ? `<img src="${esc(f.poster)}" alt="" loading="lazy">` : '<span class="no-poster">No poster</span>';
+const filmTile = (f, extra = '') => `<button class="film" onclick="loadMovie(${f.tmdb_id})">${poster(f)}` +
+  `<span class="film-name">${esc(f.title || 'Unknown')}</span><small>${esc(f.year || '')}</small>${extra}</button>`;
+const filmList = films => films.map(f => `<div role="listitem">${filmTile(f)}</div>`).join('');
 
 // ── Auth ──────────────────────────────────────────────────────
 let currentUser = null;
@@ -134,12 +147,8 @@ async function doSearch(params) {
   if (!res.ok) { document.getElementById('searchStatus').textContent = data.error || 'Search failed. Please try again.'; return; }
   const results = data.results || data; // backwards compat if plain array
   pendingGenreNote = data.genre_note || null;
-  document.getElementById('searchStatus').textContent = results.length ? `${results.length} result(s) found` : data.empty_note || 'No results found';
-  document.getElementById('searchResults').innerHTML = results.map(r => `
-    <button class="rcard" onclick="loadMovie(${r.tmdb_id})" aria-label="Load ${esc(r.title)} (${r.year||'Unknown year'})">
-      ${r.poster ? `<img src="${esc(r.poster)}" alt="${esc(r.title)} poster" loading="lazy">` : '<div class="no-poster" aria-hidden="true">No poster</div>'}
-      <h3>${esc(r.title)}</h3><small>${r.year||'N/A'}</small>
-    </button>`).join('');
+  document.getElementById('searchStatus').textContent = results.length ? '' : data.empty_note || 'No films found. Check the spelling or try another title.';
+  document.getElementById('searchResults').innerHTML = results.map(r => filmTile(r)).join('');
 }
 
 // ── Load movie ────────────────────────────────────────────────
@@ -154,7 +163,7 @@ async function loadMovie(id) {
   document.getElementById('twinsSection').style.display  = 'none';
   document.getElementById('loader').style.display = 'block';
   announce('Loading movie and generating content warnings, please wait.');
-  const msgs = ['Fetching movie data...','Looking up cast & genres...','Asking Gemini AI...','Almost there...'];
+  const msgs = ['Fetching movie data...','Looking up the plot...','Asking Gemini...','Still working...'];
   let mi = 0;
   const msgTimer = setInterval(() => {
     mi = (mi + 1) % msgs.length;
@@ -167,6 +176,7 @@ async function loadMovie(id) {
     clearInterval(msgTimer);
     document.getElementById('loader').style.display = 'none';
     renderAll(data.movie, data.warnings, data.mpa_prediction || null);
+    document.getElementById('main').scrollIntoView();
     checkWatchlistStatus(id);
     loadReviews(id);
     loadExternalReviews(id);
@@ -196,33 +206,14 @@ function renderAll(movie, wd, mpaPrediction) {
   currentMovie       = movie;
   currentWarningData = wd;
   currentPrediction  = mpaPrediction;
-  const tmdbGenres = movie.genres || [];
-  const genres = tmdbGenres.map(g =>
-    `<span class="badge">${esc(g)}</span>`
-  ).join('');
-  const cert   = movie.us_certification ? `<span class="badge">${esc(movie.us_certification)}</span>` : '';
-  const rt     = movie.runtime_min ? `<span class="badge">${movie.runtime_min} min</span>` : '';
-  let mpaBadge = '', mpaNote = '';
+  const GUESS = {family: 'G or PG', teen: 'PG-13', adult: 'R or NC-17'};
+  let mpaNote = '';
   if (mpaPrediction) {
-    const pct = Math.round((mpaPrediction.confidence || 0) * 100);
-    const BUCKET_TO_MPA = { family: 'G/PG', teen: 'PG-13', adult: 'R/NC-17' };
-    const mpaEquiv = BUCKET_TO_MPA[mpaPrediction.label] || mpaPrediction.label;
-    if (mpaPrediction.disagrees) {
-      const title = `ML classifier predicts a ${mpaEquiv} content profile · ${pct}% confidence · disagrees with TMDB rating ${movie.us_certification || ''}`;
-      mpaBadge = `<span class="badge badge-mpa-warn" title="${esc(title)}">&#9888;&#65039; Classifier predicts ${esc(mpaEquiv)} &middot; ${pct}%</span>`;
-      mpaNote = `<p class="mpa-warn-note">Our ML classifier estimates this film's content profile better matches <strong>${esc(mpaEquiv)}</strong> than its official <strong>${esc(movie.us_certification || '')}</strong> rating.</p>`;
-    } else {
-      const title = `ML classifier predicts a ${mpaEquiv} content profile · ${pct}% confidence · TMDB had no rating for this film`;
-      mpaBadge = `<span class="badge badge-predicted" title="${esc(title)}">&#10022; Predicted: ${esc(mpaEquiv)} &middot; ${pct}%</span>`;
-      mpaNote = `<p class="predicted-genres-note">&#10022; Our ML classifier predicts a <strong>${esc(mpaEquiv)}</strong> content profile (TMDB had no MPA rating for this film).</p>`;
-    }
+    const guess = GUESS[mpaPrediction.label] || mpaPrediction.label;
+    mpaNote = `<p class="mpa-note">${mpaPrediction.disagrees
+      ? `Rated ${esc(movie.us_certification || '')}, but its warnings look more like a film rated ${esc(guess)}.`
+      : `We couldn't find a rating. Its warnings look like a film rated ${esc(guess)}.`}</p>`;
   }
-  document.getElementById('movieMeta').innerHTML =
-    `<p class="movie-title">${esc(movie.title)} (${movie.year||'?'})</p>`+
-    `<div class="meta-row">${cert}${mpaBadge}${rt}${genres}</div>`+
-    mpaNote +
-    (movie.overview ? `<p class="overview-blurb">${esc(movie.overview)}</p>` : '');
-  document.getElementById('wpTitle').style.display = 'block';
 
   // Older saved films may not have spoiler_full.
   const warnings = (spoilerMode && wd && wd.spoiler_full) || (wd && wd.spoiler_free) || {};
@@ -235,26 +226,46 @@ function renderAll(movie, wd, mpaPrediction) {
   const failed = document.getElementById('checkFailed');
   failed.style.display = ORDER.every(checked) ? 'none' : 'block';
 
+  // The band takes the color of the heaviest warning and sums up the rest.
+  const at     = n => ORDER.filter(c => checked(c) && warnings[c].severity === n).map(c => IN_SENTENCE[c]);
+  const levels = [3, 2, 1].filter(n => at(n).length);
+  const missed = ORDER.filter(c => !checked(c));
+  const noted  = ORDER.filter(c => checked(c) && warnings[c].note_only);
+  const sum    = levels.map(n => `${SEV[n]} ${listOf(at(n).map(t => t === 'strong language' ? 'language' : t))}.`);
+  if (noted.length)  sum.push(`See the note on ${listOf(noted.map(c => IN_SENTENCE[c]))}.`);
+  if (missed.length === ORDER.length) sum.push("We couldn't check this film.");
+  else if (missed.length) sum.push(`We couldn't check for ${listOf(missed.map(c => IN_SENTENCE[c]), 'or')}.`);
+  if (!sum.length)   sum.push('The AI found nothing to warn about.');
+  const color = ['', 'mild', 'moderate', 'severe'][levels[0] || 0] || (missed.length || noted.length ? 'unknown' : 'none');
+  const meta  = document.getElementById('movieMeta');
+  meta.style.setProperty('--band', `var(--${color})`);
+  meta.style.setProperty('--on-band', `var(--on-${color})`);
+  const image = movie.poster || (movie.poster_path && `https://image.tmdb.org/t/p/w342${movie.poster_path}`);
+  meta.innerHTML = poster({poster: image && image.replace('/w200/', '/w342/')}) +
+    `<div class="film-text"><h2 class="movie-title">${esc(movie.title)}</h2>` +
+    `<p class="film-facts">${movie.us_certification ? `<span class="cert">${esc(movie.us_certification)}</span>` : ''}` +
+    `<span>${esc([movie.year, movie.runtime_min && `${movie.runtime_min} minutes`, (movie.genres || []).join(', ')].filter(Boolean).join(', '))}</span></p>` +
+    `<p class="film-sum">${esc(sum.join(' '))}</p></div>`;
+  document.getElementById('movieAbout').innerHTML =
+    (movie.overview ? `<p class="overview-blurb">${esc(movie.overview)}</p>` : '') + mpaNote;
+
   document.getElementById('wList').innerHTML = sorted.map(cat => {
     const d     = warnings[cat] || {};
-    const label = CATS[cat] || cat;
+    const label = esc(CATS[cat] || cat);
     if (!checked(cat)) {
-      return `<div class="witem unknown" role="listitem" aria-label="${esc(label)}: couldn't check.">` +
-        `<div class="w-head"><span class="w-lbl">${esc(label)}</span><span class="w-badge">Couldn't check</span></div></div>`;
+      return `<div class="witem unknown" role="listitem"><span class="w-badge">Unknown</span><p class="w-lbl">${label}</p>` +
+        `<p class="w-notes">We couldn't check this one.</p></div>`;
     }
-    const sev     = d.severity;
-    const badge   = d.note_only ? 'See note' : sev ? SEV[sev] : d.reviewed ? 'None found' : 'AI found none';
-    const confTxt = d.reviewed ? '' : `AI confidence: ${Math.round((d.confidence || 0) * 100)}%`;
-    const aria    = `${label}: ${badge}.${confTxt ? ` ${confTxt}.` : ''}${d.notes ? ' ' + d.notes : ''}`;
-    return `<div class="witem s${sev}" role="listitem" aria-label="${esc(aria)}">` +
-      `<div class="w-head"><span class="w-lbl">${esc(label)}</span><span class="w-badge">${badge}</span></div>`+
-      (confTxt ? `<div class="conf">${confTxt}</div>` : '')+
-      (d.notes ? `<p class="w-notes">${esc(d.notes)}</p>` : '')+
-      `<div class="fb-row">`+
-      `<button class="fb-btn" onclick="submitFeedback('warning','up','${cat}',null,this)" aria-label="Mark ${esc(label)} warning as accurate">&#128077;</button>`+
-      `<button class="fb-btn" onclick="submitFeedback('warning','down','${cat}',null,this)" aria-label="Mark ${esc(label)} warning as inaccurate">&#128078;</button>`+
-      `</div>`+
-      '</div>';
+    const sev  = d.severity;
+    const sure = Math.round((d.confidence || 0) * 100);
+    return `<div class="witem s${sev}" role="listitem">` +
+      `<span class="w-badge">${d.note_only ? 'Note' : sev ? SEV[sev] : 'None found'}</span><p class="w-lbl">${label}</p>` +
+      (d.notes ? `<p class="w-notes">${esc(d.notes)}</p>` : '') +
+      (d.reviewed || sure >= 80 ? '' : `<p class="conf">The AI was only ${sure}% sure.</p>`) +
+      `<div class="fb-row">` +
+      `<button class="fb-btn" onclick="submitFeedback('warning','up','${cat}',null,this)" aria-label="${label}: this is right">This is right</button>` +
+      `<button class="fb-btn" onclick="submitFeedback('warning','down','${cat}',null,this)" aria-label="${label}: this is wrong">This is wrong</button>` +
+      `</div></div>`;
   }).join('');
 
   const source = document.getElementById('plotSource');
@@ -263,8 +274,9 @@ function renderAll(movie, wd, mpaPrediction) {
   if (link) source.innerHTML = `Gemini also read the plot of <a href="${esc(link.url)}" target="_blank" rel="noopener">${esc(link.title)}</a> on Wikipedia (CC BY-SA 4.0). The link has spoilers.`;
 
   document.getElementById('main').classList.add('visible');
+  document.body.classList.add('has-film');
   chatHistory = [];
-  document.getElementById('chatBox').innerHTML = '<p style="color:var(--muted);font-size:.88rem;">Ask me anything about this film.</p>';
+  document.getElementById('chatBox').innerHTML = '<p class="fine">Ask anything about what happens in this film.</p>';
   if (window.showExampleChat) showExampleChat(currentTmdbId);
   announce(wd ? `Loaded ${movie.title}. Content warnings are displayed.`
               : `Loaded ${movie.title}, but its content warnings couldn't be checked.`);
@@ -275,7 +287,7 @@ async function fetchRecommendations() {
   const avoid = document.getElementById('avoidSelect').value;
   const msg   = document.getElementById('recoMsg');
   const box   = document.getElementById('recoResults');
-  if (!avoid)           { msg.textContent = 'Please select a warning category first.'; return; }
+  if (!avoid)           { msg.textContent = 'Choose a warning first.'; return; }
   if (!currentTmdbId)   { msg.textContent = 'Load a movie first.'; return; }
   msg.textContent = 'Searching for similar movies...';
   box.innerHTML   = '';
@@ -291,12 +303,8 @@ async function fetchRecommendations() {
       return;
     }
     const catLabel = document.getElementById('avoidSelect').options[document.getElementById('avoidSelect').selectedIndex].text;
-    msg.textContent = `${data.recommendations.length} similar movie(s) where the AI found no ${catLabel}.`;
-    box.innerHTML = data.recommendations.map(r => `
-      <button class="rcard" onclick="loadMovie(${r.tmdb_id})" aria-label="Load ${esc(r.title)}">
-        ${r.poster ? `<img src="${esc(r.poster)}" alt="${esc(r.title)} poster" loading="lazy">` : '<div class="no-poster">No poster</div>'}
-        <h3>${esc(r.title)}</h3><small>${r.year||'N/A'}</small>
-      </button>`).join('');
+    msg.textContent = `${count(data.recommendations.length, 'similar film')} where the AI found no ${catLabel.toLowerCase()}.`;
+    box.innerHTML = data.recommendations.map(r => filmTile(r)).join('');
   } catch(e) {
     msg.textContent = 'Error fetching recommendations.';
   }
@@ -313,18 +321,9 @@ async function loadContentTwins(tmdb_id) {
       section.style.display = 'none';
       return;
     }
-    const cname = data.cluster_name ? esc(data.cluster_name) : 'similar warnings';
-    document.getElementById('twinsHint').innerHTML =
-      `These films have the most similar warnings. Compared with other saved films, this group has <strong>${cname}</strong>.`;
-    document.getElementById('twinsGrid').innerHTML = data.twins.map(t => `
-      <button class="twin-card" role="listitem" onclick="loadMovie(${t.tmdb_id})" aria-label="Load ${esc(t.title)}">
-        ${t.poster ? `<img src="${esc(t.poster)}" alt="${esc(t.title)} poster" loading="lazy">` : '<div class="no-poster-wide">No poster</div>'}
-        <div class="twin-body">
-          <p class="twin-title">${esc(t.title)}</p>
-          <p class="twin-year">${esc(t.year || '')}</p>
-          <p class="twin-dist">Δ ${t.distance.toFixed(2)}</p>
-        </div>
-      </button>`).join('');
+    document.getElementById('twinsHint').textContent =
+      `These films got the closest set of warnings.${data.cluster_name ? ` As a group, they have ${data.cluster_name} than our other films.` : ''}`;
+    document.getElementById('twinsGrid').innerHTML = filmList(data.twins);
     section.style.display = 'block';
   } catch (e) {
     section.style.display = 'none';
@@ -341,9 +340,9 @@ async function loadExternalReviews(tmdb_id) {
     const ratingsBox  = document.getElementById('extRatings');
     if (data.ratings && data.ratings.length) {
       ratingsBox.innerHTML = data.ratings.map(r => `
-        <div class="rating-chip">
-          <div class="rc-source">${esc(r.source)}</div>
-          <div class="rc-value">${esc(r.value)}</div>
+        <div>
+          <p class="rc-value">${esc(r.value)}</p>
+          <p>${esc(r.source.replace('Internet Movie Database', 'IMDb'))}</p>
         </div>`).join('');
       ratingsWrap.style.display = 'block';
     } else {
@@ -360,7 +359,7 @@ async function loadExternalReviews(tmdb_id) {
           <div class="er-head">
             <span class="er-author">${esc(r.author)}</span>
             <span class="er-source">${esc(r.source)}</span>
-            ${stars ? `<span class="er-rating">&#9733; ${esc(stars)}</span>` : ''}
+            ${stars ? `<span>${esc(stars)}</span>` : ''}
           </div>
           <p class="er-text">${esc(r.excerpt)}</p>
           ${r.url ? `<a class="er-link" href="${esc(r.url)}" target="_blank" rel="noopener">Read full review</a>` : ''}
@@ -430,8 +429,7 @@ async function loadReviews(tmdb_id) {
 function toggleSpoiler() {
   spoilerMode = !spoilerMode;
   document.getElementById('spBtn').setAttribute('aria-checked', String(spoilerMode));
-  document.getElementById('spLbl').innerHTML = `Spoiler mode: <strong>${spoilerMode?'On':'Off'}</strong>`;
-  announce(`Spoiler mode ${spoilerMode?'enabled':'disabled'}.`);
+  announce(spoilerMode ? 'Spoilers shown.' : 'Spoilers hidden.');
   // Re-render currently-loaded warnings so notes flip between blocks.
   // Chat replies pick up the new mode on the next message — they aren't re-fetched.
   if (currentMovie && currentWarningData) {
@@ -481,7 +479,7 @@ async function sendMsg() {
     const fbRow = document.createElement('div'); fbRow.className = 'fb-row';
     ['up','down'].forEach(r => {
       const b = document.createElement('button');
-      b.className = 'fb-btn'; b.textContent = r==='up'?'👍':'👎';
+      b.className = 'fb-btn'; b.textContent = r==='up' ? 'This is right' : 'This is wrong';
       b.setAttribute('aria-label', r==='up'?'Rate response helpful':'Rate response not helpful');
       b.addEventListener('click', () => submitFeedback('chat', r, null, responseText, b));
       fbRow.appendChild(b);
@@ -587,7 +585,7 @@ let avoidSelectionOrder = [];
 (function buildAvoidGrid() {
   const grid = document.getElementById('avoidGrid');
   grid.innerHTML = Object.entries(CATS).map(([k, v]) =>
-    `<label class="avoid-item">
+    `<label>
       <input type="checkbox" class="avoid-chk" value="${k}" onchange="enforceAvoidLimit(this)">
       ${esc(v)}
     </label>`).join('');
@@ -606,7 +604,7 @@ function enforceAvoidLimit(checkbox) {
   const msg     = document.getElementById('avoidLimitMsg');
   if (checked.length >= 3) {
     document.querySelectorAll('.avoid-chk:not(:checked)').forEach(c => c.disabled = true);
-    msg.textContent = 'Maximum 3 selected. First picked = highest priority.';
+    msg.textContent = 'That\'s three. Untick one to swap it.';
   } else {
     document.querySelectorAll('.avoid-chk').forEach(c => c.disabled = false);
     msg.textContent = '';
@@ -641,16 +639,10 @@ function onMoodCustomInput() {
 }
 
 function renderMoodProfile(p) {
-  if (!p) { document.getElementById('moodProfileBox').style.display = 'none'; return; }
-  document.getElementById('moodSummaryText').textContent = p.mood_summary || '';
-  const ceilingLabels = {low:'Low-key',medium:'Some depth OK',high:'Ready for intensity',intense:'Full emotional range'};
-  document.getElementById('moodCeilingText').textContent =
-    `Emotional ceiling: ${ceilingLabels[p.emotional_ceiling] || p.emotional_ceiling}`;
-  document.getElementById('moodTonesGood').innerHTML =
-    (p.recommended_tones || []).map(t => `<span class="mp-tone-good">${esc(t)}</span>`).join('');
-  document.getElementById('moodTonesBad').innerHTML =
-    (p.avoid_tones || []).map(t => `<span class="mp-tone-bad">${esc(t)}</span>`).join('');
-  document.getElementById('moodProfileBox').style.display = 'block';
+  const box = document.getElementById('moodProfileBox');
+  const good = p && p.recommended_tones || [], bad = p && p.avoid_tones || [];
+  box.style.display = good.length ? 'block' : 'none';
+  box.textContent = `Looking for something ${listOf(good, 'or')}${bad.length ? `. Skipping anything ${listOf(bad, 'or')}` : ''}.`;
 }
 
 async function discoverMovies() {
@@ -663,9 +655,7 @@ async function discoverMovies() {
   const btn  = document.getElementById('discoverBtn');
   const customMood = (document.getElementById('moodCustom')?.value || '').trim();
   const moodToSend = customMood || selectedMoodInput || '';
-  msg.textContent = moodToSend
-    ? 'Interpreting your mood and ranking by mood → selection order…'
-    : 'Ranking movies by your selection order…';
+  msg.textContent = 'Looking...';
   grid.innerHTML = '';
   btn.disabled   = true;
   document.getElementById('moodProfileBox').style.display = 'none';
@@ -683,25 +673,11 @@ async function discoverMovies() {
     if (!data.ok) { msg.textContent = data.error; return; }
     if (data.mood_profile) renderMoodProfile(data.mood_profile);
     if (!data.recommendations.length) {
-      msg.textContent = 'No matches found. Try loading more movies first.';
+      msg.textContent = 'No films fit all of that. Try leaving out fewer things.';
       return;
     }
-    const hasMood = !!moodToSend;
-    msg.textContent = `${data.recommendations.length} movie(s) found.`;
-    grid.innerHTML = data.recommendations.map(r => `
-      <div class="mood-rec-card" role="listitem">
-        ${r.poster ? `<img src="${esc(r.poster)}" alt="${esc(r.title)} poster" loading="lazy">` : '<div class="no-poster-wide">No poster</div>'}
-        <div class="mood-rec-body">
-          <div class="mr-scores">
-            <span class="mr-score-chip mr-final">&#9733; ${typeof r.final_score==='number'?r.final_score.toFixed(1):r.final_score||'?'}</span>
-            ${hasMood && r.mood_score!=null ? `<span class="mr-score-chip mr-mood-s">Mood ${r.mood_score}</span>` : ''}
-          </div>
-          <p class="mr-title">${esc(r.title)}</p>
-          ${r.mood_match_reason ? `<p class="mr-match">${esc(r.mood_match_reason)}</p>` : ''}
-          ${r.safety_note ? `<p class="mr-safe">&#10003; ${esc(r.safety_note)}</p>` : ''}
-          <button class="btn btn-sm btn-ghost mr-load" onclick="loadMovie(${r.tmdb_id})">View Full Warnings</button>
-        </div>
-      </div>`).join('');
+    msg.textContent = '';
+    grid.innerHTML = filmList(data.recommendations);
   } catch(e) {
     msg.textContent = 'Error fetching recommendations.';
   } finally {
@@ -716,7 +692,7 @@ let mergedProfile = null;
 (function buildMemberSensGrid() {
   const grid = document.getElementById('memberSensGrid');
   grid.innerHTML = Object.entries(CATS).map(([k, v]) =>
-    `<label class="member-sens-item">
+    `<label>
       <input type="checkbox" class="msens" value="${k}">
       ${esc(v)}
     </label>`).join('');
@@ -726,7 +702,7 @@ function addMember() {
   const name = document.getElementById('memberName').value.trim();
   const msg  = document.getElementById('addMemberMsg');
   msg.textContent = '';
-  if (!name) { msg.textContent = 'Enter a name for this member.'; return; }
+  if (!name) { msg.textContent = 'Enter a name first.'; return; }
   const sens = [...document.querySelectorAll('.msens:checked')].map(i => i.value);
   groupMembers.push({name, sensitivities: sens});
   document.getElementById('memberName').value = '';
@@ -749,14 +725,13 @@ function removeMember(idx) {
 
 function renderMemberList() {
   const list = document.getElementById('memberList');
-  if (!groupMembers.length) { list.innerHTML = '<p style="font-size:.83rem;color:var(--muted);font-style:italic">No members yet.</p>'; return; }
   list.innerHTML = groupMembers.map((m, i) => `
     <div class="member-card">
-      <div class="mc-info">
+      <div>
         <p class="mc-name">${esc(m.name)}</p>
-        <p class="mc-sens">${m.sensitivities.length ? m.sensitivities.map(s=>esc(CATS[s]||s)).join(', ') : 'No specific sensitivities'}</p>
+        <p class="mc-sens">${m.sensitivities.length ? `Avoids ${esc(listOf(m.sensitivities.map(c => IN_SENTENCE[c] || c)))}` : 'Fine with anything'}</p>
       </div>
-      <button class="mc-remove" onclick="removeMember(${i})" aria-label="Remove ${esc(m.name)}">✕</button>
+      <button class="btn-link" onclick="removeMember(${i})" aria-label="Remove ${esc(m.name)}">Remove</button>
     </div>`).join('');
 }
 
@@ -764,41 +739,34 @@ async function mergeGroupProfiles() {
   const btn = document.getElementById('mergeBtn');
   const msg = document.getElementById('mergeMsg');
   msg.textContent = '';
-  btn.disabled = true; btn.textContent = 'Merging...';
+  btn.disabled = true; btn.textContent = 'Combining...';
   try {
     const res  = await fetch('/api/group/merge', {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({members: groupMembers})
     });
     const data = await res.json();
-    if (!data.ok) { msg.textContent = data.error || 'Could not merge profiles.'; return; }
+    if (!data.ok) { msg.textContent = data.error || 'We couldn’t combine the lists. Try again.'; return; }
     mergedProfile = data.merged;
     renderMergedProfile(data.merged);
     document.getElementById('groupRecBtn').disabled = false;
   } catch(e) {
-    msg.textContent = 'Error merging profiles.';
+    msg.textContent = 'We couldn’t combine the lists. Try again.';
   } finally {
-    btn.disabled = false; btn.textContent = '⚙ Merge Profiles';
+    btn.disabled = false; btn.textContent = 'Combine everyone’s lists';
   }
 }
 
 function renderMergedProfile(m) {
   document.getElementById('mpSummary').textContent = m.group_summary || '';
-  document.getElementById('mpTags').innerHTML = (m.merged_sensitivities || []).map(s => {
-    const hp  = (m.high_priority || []).includes(s);
-    const lbl = CATS[s] || s;
-    return `<span class="mp-tag ${hp ? 'mp-tag-high' : 'mp-tag-normal'}">${esc(lbl)}${hp?' ★':''}</span>`;
-  }).join('');
-  document.getElementById('mpAvoid').innerHTML = (m.avoid_genres || []).map(g =>
-    `<span class="mp-avoid">${esc(g)}</span>`).join('');
-  document.getElementById('mpReco').innerHTML = (m.recommended_genres || []).map(g =>
-    `<span class="mp-reco">${esc(g)}</span>`).join('');
+  document.getElementById('mpTags').innerHTML = (m.merged_sensitivities || []).map(s =>
+    `<li>${esc(CATS[s] || s)}${(m.high_priority || []).includes(s) ? ' (more than one person)' : ''}</li>`).join('');
   document.getElementById('mergedProfile').style.display = 'block';
 }
 
 async function findGroupMovies() {
   const msg  = document.getElementById('groupRecMsg');
-  if (!mergedProfile) { msg.textContent = 'Merge profiles first.'; return; }
+  if (!mergedProfile) { msg.textContent = 'Combine everyone’s lists first.'; return; }
   const mood = document.getElementById('moodSelect').value;
   const grid     = document.getElementById('groupRecGrid');
   const btn      = document.getElementById('groupRecBtn');
@@ -816,19 +784,9 @@ async function findGroupMovies() {
     });
     const data = await res.json();
     if (!data.ok) { msg.textContent = data.error; return; }
-    if (!data.recommendations.length) { msg.textContent = 'No movies passed everyone\'s filters. Try loading more movies first.'; return; }
-    msg.textContent = `${data.recommendations.length} movie(s) where the AI found nothing your group wants to avoid.`;
-    grid.innerHTML = data.recommendations.map(r => `
-      <div class="group-rec-card" role="listitem">
-        ${r.poster ? `<img src="${esc(r.poster)}" alt="${esc(r.title)} poster" loading="lazy">` : '<div class="no-poster-wide">No poster</div>'}
-        <div class="group-rec-body">
-          <span class="gr-score">${r.group_score}/100</span>
-          <p class="gr-title">${esc(r.title)}</p>
-          <p class="gr-vibe">${esc(r.vibe||'')}</p>
-          ${r.one_concern ? `<p class="gr-concern">&#9888; ${esc(r.one_concern)}</p>` : ''}
-          <button class="btn btn-sm btn-ghost gr-load" onclick="loadMovie(${r.tmdb_id})">View Full Warnings</button>
-        </div>
-      </div>`).join('');
+    if (!data.recommendations.length) { msg.textContent = 'No films work for everyone. Try another kind of film.'; return; }
+    msg.textContent = `${count(data.recommendations.length, 'film')} where the AI found nothing your group wants to avoid.`;
+    grid.innerHTML = filmList(data.recommendations);
   } catch(e) {
     msg.textContent = 'Error fetching recommendations.';
   } finally {
@@ -837,20 +795,13 @@ async function findGroupMovies() {
 }
 
 // ── Sensitivity Profile ───────────────────────────────────────
-const SENS_LABELS = {
-  violence_gore:'Violence & Gore', self_harm_suicide:'Self-Harm & Suicide',
-  miscarriage_pregnancy_loss:'Miscarriage / Pregnancy Loss',
-  sexual_content_nudity:'Sexual Content & Nudity', animal_abuse:'Animal Abuse',
-  substances:'Substance Use', language:'Language',
-  horror_intensity:'Horror / Intensity'
-};
 const known = list => list.filter(c => c in CATS);  // drops categories we no longer have
 let localSensitivities = known(JSON.parse(localStorage.getItem('sensitivities') || '[]'));
 
 function openSensitivityEditor() {
   const grid = document.getElementById('sensGrid');
-  grid.innerHTML = Object.entries(SENS_LABELS).map(([k, v]) => `
-    <label class="sens-item">
+  grid.innerHTML = Object.entries(CATS).map(([k, v]) => `
+    <label>
       <input type="checkbox" value="${k}" ${localSensitivities.includes(k) ? 'checked' : ''}>
       ${esc(v)}
     </label>`).join('');
@@ -874,10 +825,10 @@ async function saveSensitivities() {
       body: JSON.stringify({sensitivities: checked})
     });
     const data = await res.json();
-    if (data.ok) { msg.className='modal-msg ok'; msg.textContent='Profile saved!'; }
+    if (data.ok) { msg.className='modal-msg ok'; msg.textContent='Saved.'; }
     else          { msg.className='modal-msg err'; msg.textContent=data.error; }
   } else {
-    msg.className='modal-msg ok'; msg.textContent = window.REELSHIELD ? 'Saved in this browser.' : 'Saved locally (log in to persist across devices).';
+    msg.className='modal-msg ok'; msg.textContent = window.REELSHIELD ? 'Saved in this browser.' : 'Saved in this browser. Log in to use it on other devices.';
   }
   setTimeout(closeSensitivityEditor, 1200);
 }
@@ -898,9 +849,9 @@ function setWatchlistButtonState(inList) {
   const btn = document.getElementById('wlBtn');
   btn.style.display       = 'block';
   btn.dataset.inList      = inList ? '1' : '0';
-  btn.textContent         = inList ? '★ Remove from Watchlist' : '☆ Add to Watchlist';
+  btn.textContent         = inList ? 'Remove from watchlist' : 'Add to watchlist';
   btn.setAttribute('aria-label', inList ? 'Remove from watchlist' : 'Add to watchlist');
-  btn.className           = inList ? 'btn btn-sm btn-danger' : 'btn btn-sm btn-ghost';
+  btn.className           = 'btn btn-ghost';
 }
 
 async function toggleWatchlist() {
@@ -937,15 +888,11 @@ function renderWatchlistGrid(movies, ranked=false) {
   grid.innerHTML = movies.map((m, i) => `
     <div class="wl-card" role="listitem">
       ${ranked ? `<span class="wc-rank">${m.rank || i+1}</span>` : ''}
-      <button class="wc-remove" onclick="removeFromWatchlist(${m.tmdb_id})" aria-label="Remove ${esc(m.title||'')}">✕</button>
-      <button class="wl-card-btn" onclick="loadMovie(${m.tmdb_id})">
-        ${m.poster ? `<img src="${esc(m.poster)}" alt="${esc(m.title||'')} poster" loading="lazy">` : '<div class="no-poster">No poster</div>'}
-        <p class="wc-title">${esc(m.title||'Unknown')}</p>
-        <p class="wc-year">${m.year||'N/A'}</p>
-        ${m.watchlist_badge ? `<p class="wc-badge ${badgeClass(m.watchlist_badge)}">${esc(m.watchlist_badge)}</p>` : ''}
+      ${filmTile(m, `
+        ${m.watchlist_badge ? `<span class="wc-badge ${badgeClass(m.watchlist_badge)}">${esc(m.watchlist_badge)}</span>` : ''}
         ${m.one_liner ? `<p class="wc-one-liner">${esc(m.one_liner)}</p>` : ''}
-        ${m.match_reason ? `<p class="wc-one-liner">${esc(m.match_reason)}</p>` : ''}
-      </button>
+        ${m.match_reason ? `<p class="wc-one-liner">${esc(m.match_reason)}</p>` : ''}`)}
+      <button class="btn-link" onclick="removeFromWatchlist(${m.tmdb_id})" aria-label="Remove ${esc(m.title||'')}">Remove</button>
     </div>`).join('');
 }
 
@@ -964,7 +911,7 @@ async function rankWatchlist() {
     const data = await res.json();
     if (!data.ok) { msg.textContent = data.error; return; }
     if (!data.ranked.length) { msg.textContent = 'Your watchlist is empty.'; return; }
-    msg.textContent = `Ranked ${data.ranked.length} movie(s) for your sensitivity profile.`;
+    msg.textContent = `${count(data.ranked.length, 'film')}, starting with the fewest things you avoid.`;
     renderWatchlistGrid(data.ranked, true);
   } catch(e) {
     msg.textContent = 'Error ranking watchlist.';
@@ -977,8 +924,8 @@ async function rankWatchlist() {
 // Image errors don't bubble, so listen on the way down.
 document.addEventListener('error', e => {
   if (e.target.tagName !== 'IMG') return;
-  const box = document.createElement('div');
-  box.className   = e.target.closest('.rcard, .wl-card') ? 'no-poster' : 'no-poster-wide';
+  const box = document.createElement('span');
+  box.className   = 'no-poster';
   box.textContent = 'No poster';
   e.target.replaceWith(box);
 }, true);

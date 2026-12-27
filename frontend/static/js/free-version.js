@@ -98,7 +98,7 @@ function groupMerge({members = []}) {
   return {ok: true, merged: {
     merged_sensitivities: merged, high_priority: shared,
     group_summary: merged.length
-      ? `We'll leave out films with any of these for ${people}.${shared.length ? ' ★ means more than one person picked it.' : ''}`
+      ? `For ${people}, we'll leave out:`
       : `Nobody in this group of ${people} picked anything to avoid.`
   }};
 }
@@ -157,21 +157,20 @@ if (typeof module !== 'undefined') {
   };
 
   const examples = Object.keys(data.chats).map(t =>
-    `<button class="btn btn-sm btn-ghost" onclick="loadMovie(${t})">${data.byId[t].title}</button>`).join(' ');
+    `<button class="btn-link" onclick="loadMovie(${t})">${data.byId[t].title}</button>`).join(' ');
   const note = document.getElementById('freeNote');
-  note.innerHTML = `This free version has ${data.films.length} saved films and no live AI. ` +
-    `<a href="https://github.com/abigailkeegan/reelshield">The full app’s code is on GitHub.</a><br>Try one: ${examples}`;
+  note.innerHTML = `${data.films.length} films to look up. Try ${examples}`;
   note.hidden = false;
-  document.getElementById('searchInput').placeholder = 'e.g. Toy Story, Jaws...';
+  document.getElementById('codeLink').hidden = false;
 
   // Called by app.js after a film is shown.
   window.showExampleChat = id => {
     const chat = data.chats[id];
     const box  = document.getElementById('chatBox');
     box.innerHTML = chat
-      ? '<p class="example-note">Example chat. These are real answers from the full app, saved in December 2026. AI answers can be wrong.</p>' +
+      ? '<p class="fine">Example chat. These are real answers from the full app, saved in December 2026. AI answers can be wrong.</p>' +
         chat.map(m => `<div class="msg ${m.role === 'User' ? 'u' : 'a'}"><div class="msg-lbl">${m.role === 'User' ? 'You' : 'AI'}</div>` +
           `${esc(m.content).replace(/\*(.+?)\*/g, '<em>$1</em>')}</div>`).join('')
-      : `<p class="example-note">Live chat runs only in the full app. See an example chat for:</p><p>${examples}</p>`;
+      : `<p class="fine">Live chat runs only in the full app. See an example chat for:</p><p>${examples}</p>`;
   };
 }

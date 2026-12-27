@@ -13,12 +13,11 @@
 
 <div class="container">
   <header>
-    <h1>&#127916; ReelShield</h1>
-    <p>Movie content warnings, with or without spoilers</p>
-    <div class="header-btns">
-      <button class="settings-btn" onclick="openSensitivityEditor()" aria-label="Edit Sensitivities profile">&#128737; Sensitivities</button>
-      <button class="settings-btn live-only" onclick="openPromptEditor()" aria-label="Edit AI prompt">&#9881; AI Prompt</button>
-    </div>
+    <h1><a href="">ReelShield</a></h1>
+    <a href="#discoverSection">Find movies</a>
+    <a href="#groupSection">Group watch</a>
+    <button onclick="openSensitivityEditor()">What I avoid</button>
+    <button class="live-only" onclick="openPromptEditor()">AI prompt</button>
   </header>
 
   <!-- Auth Bar -->
@@ -27,23 +26,23 @@
     <div id="authForm" class="auth-inline">
       <input type="text" id="authUser" placeholder="Username" autocomplete="username" aria-label="Username">
       <input type="password" id="authPass" placeholder="Password" autocomplete="on" aria-label="Password">
-      <button class="btn btn-sm" onclick="doLogin()">Log In</button>
-      <button class="btn btn-sm btn-ghost" onclick="doRegister()">Register</button>
+      <button class="btn" onclick="doLogin()">Log in</button>
+      <button class="btn btn-ghost" onclick="doRegister()">Register</button>
       <div id="authMsg" aria-live="polite"></div>
     </div>
     <div id="authLogout" style="display:none">
-      <button class="btn btn-sm btn-ghost" onclick="doLogout()">Log Out</button>
+      <button class="btn btn-ghost" onclick="doLogout()">Log out</button>
     </div>
   </div>
 
   <!-- Sensitivity Profile Modal -->
   <div class="modal-overlay" id="sensitivityModal" role="dialog" aria-modal="true" aria-labelledby="sensModalTitle">
     <div class="modal">
-      <h2 id="sensModalTitle">&#128737; My Sensitivity Profile</h2>
-      <p class="hint">Select the content categories you want to be warned about. This personalizes your recommendations.</p>
-      <div class="sens-grid" id="sensGrid"></div>
+      <h2 id="sensModalTitle">What I avoid</h2>
+      <p class="hint">Find movies and Group watch will leave out films with any of these.</p>
+      <div class="checks" id="sensGrid"></div>
       <div class="modal-actions">
-        <button class="btn" onclick="saveSensitivities()">Save Profile</button>
+        <button class="btn" onclick="saveSensitivities()">Save</button>
         <button class="btn btn-ghost" onclick="closeSensitivityEditor()">Cancel</button>
       </div>
       <p id="sensMsg" class="modal-msg" aria-live="polite"></p>
@@ -53,8 +52,8 @@
   <main aria-label="ReelShield primary content">
 
   <!-- Search -->
-  <div class="search-box" role="search">
-    <label class="search-lbl" for="searchInput">Search for a movie</label>
+  <div class="search-box band" role="search">
+    <p class="tagline">Movie content warnings, with or without spoilers</p>
     <div class="search-row">
       <select id="genreSelect" aria-label="Filter by genre" onchange="onGenreChange()">
         <option value="">All genres</option>
@@ -77,235 +76,74 @@
         <option value="10752">War</option>
         <option value="37">Western</option>
       </select>
-      <input type="search" id="searchInput" placeholder="e.g. Interstellar, The Dark Knight..."
+      <input type="search" id="searchInput" placeholder="Search for a movie"
              autocomplete="off" aria-label="Search for a movie" aria-describedby="searchStatus">
     </div>
     <div id="freeNote" class="free-note" hidden></div>
     <div id="searchStatus" aria-live="polite"></div>
-    <div id="searchResults" class="results" role="region" aria-label="Search results"></div>
+    <div id="searchResults" class="films" role="region" aria-label="Search results"></div>
   </div>
 
   <div id="loader" aria-live="polite">
-    <div class="spin" aria-hidden="true"></div>
     <p id="loaderMsg">Fetching movie data&hellip;</p>
   </div>
 
   <!-- Movie warnings + chat layout (shown after a movie is loaded) -->
   <section id="main" aria-label="Movie content warnings and chat">
-    <section class="panel" aria-labelledby="wpTitle">
-      <h2 id="wpTitle" style="display:none">&#128683; Content Warnings</h2>
-      <div id="movieMeta" aria-live="polite"></div>
-      <button class="btn btn-ghost btn-sm" id="wlBtn" onclick="toggleWatchlist()" style="display:none" aria-label="Add to watchlist"></button>
+    <div id="movieMeta" class="band" aria-live="polite"></div>
+    <section class="panel" aria-label="Content warnings">
+      <div id="movieAbout"></div>
+      <button class="btn btn-ghost" id="wlBtn" onclick="toggleWatchlist()" style="display:none" aria-label="Add to watchlist"></button>
       <div class="sptoggle">
-        <span id="spLbl">Spoiler mode: <strong>Off</strong></span>
-        <button id="spBtn" role="switch" aria-checked="false" aria-labelledby="spLbl"
-                onclick="toggleSpoiler()" aria-describedby="spHint"></button>
+        <span id="spLbl">Show spoilers</span>
+        <button id="spBtn" role="switch" aria-checked="false" aria-labelledby="spLbl" onclick="toggleSpoiler()"></button>
       </div>
-      <p id="spHint" class="sp-hint">Spoiler mode may reveal plot details in warning descriptions.</p>
-      <p id="genreNote" aria-live="polite"></p>
-      <p class="sp-hint live-only" style="margin-bottom:8px">Tap &#128077; or &#128078; on any warning or AI response to tell us if it&rsquo;s accurate.</p>
-      <p class="sp-hint" style="margin-bottom:8px">These warnings come from an AI and can be wrong. If something could harm you, check another source too. ReelShield doesn&rsquo;t check for flashing lights, but <a href="https://www.doesthedogdie.com/" target="_blank" rel="noopener">Does the Dog Die</a> has warnings for them.</p>
+      <p id="genreNote" class="fine" aria-live="polite"></p>
       <div id="checkFailed" role="alert" style="display:none">
         <p><strong>We couldn&rsquo;t check this film for every warning.</strong> It may still contain any of the content marked &ldquo;Couldn&rsquo;t check.&rdquo;</p>
-        <button class="btn btn-sm" onclick="loadMovie(currentTmdbId)">Try again</button>
+        <button class="btn" onclick="loadMovie(currentTmdbId)">Try again</button>
       </div>
-      <p id="plotSource" class="sp-hint" style="display:none;margin-bottom:8px"></p>
       <div id="wList" role="list" aria-label="Warning categories" aria-live="polite"></div>
+      <p class="fine">These warnings come from an AI and can be wrong. If something could harm you, check another source too. ReelShield doesn&rsquo;t check for flashing lights, but <a href="https://www.doesthedogdie.com/" target="_blank" rel="noopener">Does the Dog Die</a> has warnings for them.</p>
+      <p id="plotSource" class="fine" style="display:none"></p>
     </section>
 
     <section class="panel" aria-labelledby="cpTitle">
-      <h2 id="cpTitle">&#128172; Ask Questions</h2>
+      <h2 id="cpTitle">Ask about this film</h2>
       <div id="chatBox" role="log" aria-live="polite" aria-label="Conversation history" tabindex="0">
-        <p style="color:var(--muted);font-size:.88rem;">Select a movie to start asking questions.</p>
+        
       </div>
       <div class="cinput live-only">
         <label for="chatIn" class="sr-only">Your question</label>
-        <input type="text" id="chatIn" placeholder="Ask about this film's content..."
+        <input type="text" id="chatIn" placeholder="Does the dog die?"
                aria-label="Your question about the movie">
         <button class="btn" id="sendBtn" onclick="sendMsg()" aria-label="Send message">Send</button>
       </div>
     </section>
   </section>
 
-  <!-- Discover (merged mood + warning avoidance) -->
-  <div id="discoverSection" role="region" aria-label="Find movies">
-    <h2>Find Movies</h2>
-    <p class="mood-hint">Choose your mood and the warnings you want to avoid. We'll find the best matches from our saved films.</p>
-
-    <div class="discover-layout">
-      <div class="discover-col">
-        <p class="discover-col-label">How are you feeling? <span style="color:var(--muted)">(optional)</span></p>
-        <div class="mood-options" role="group" aria-label="Mood selection">
-          <button class="mood-option" data-mood="I need something light and easy" onclick="selectMood(this)" aria-pressed="false">
-            I need something light and easy
-          </button>
-          <button class="mood-option" data-mood="I'm okay with some emotion but nothing heavy" onclick="selectMood(this)" aria-pressed="false">
-            I'm okay with some emotion but nothing heavy
-          </button>
-          <button class="mood-option" data-mood="I can handle something intense tonight" onclick="selectMood(this)" aria-pressed="false">
-            I can handle something intense tonight
-          </button>
-          <button class="mood-option" data-mood="I want to feel something deep — bring it on" onclick="selectMood(this)" aria-pressed="false">
-            I want to feel something deep — bring it on
-          </button>
-          <button class="mood-option" data-mood="I need comfort and familiarity" onclick="selectMood(this)" aria-pressed="false">
-            I need comfort and familiarity
-          </button>
-        </div>
-        <div class="mood-custom-row live-only">
-          <label for="moodCustom" class="sr-only">Or describe your mood in your own words</label>
-          <input type="text" id="moodCustom" class="mood-custom-input"
-                 placeholder="Or describe your own mood…"
-                 oninput="onMoodCustomInput()"
-                 aria-label="Describe your mood in your own words">
-        </div>
-      </div>
-
-      <div class="discover-col">
-        <p class="discover-col-label">Warnings to avoid <span style="color:var(--muted)">(pick up to 3)</span></p>
-        <div class="avoid-grid" id="avoidGrid"></div>
-        <p id="avoidLimitMsg" style="font-size:.76rem;color:#ffb74d;min-height:16px;margin-top:4px"></p>
-      </div>
-    </div>
-
-    <!-- Mood profile display -->
-    <div id="moodProfileBox" aria-live="polite">
-      <p id="moodSummaryText" class="mp-summary-text"></p>
-      <p class="mp-ceiling" id="moodCeilingText"></p>
-      <div style="display:flex;gap:16px;flex-wrap:wrap">
-        <div>
-          <p style="font-size:.77rem;color:var(--muted);margin-bottom:4px">Tones that fit:</p>
-          <div class="mood-profile-row" id="moodTonesGood"></div>
-        </div>
-        <div>
-          <p style="font-size:.77rem;color:var(--muted);margin-bottom:4px">Tones to skip:</p>
-          <div class="mood-profile-row" id="moodTonesBad"></div>
-        </div>
-      </div>
-    </div>
-
-    <button class="btn" onclick="discoverMovies()" id="discoverBtn" style="margin-bottom:14px">Find Movies</button>
-    <div id="discoverMsg" aria-live="polite" style="font-size:.83rem;color:var(--muted);margin-bottom:10px;min-height:18px"></div>
-    <div class="mood-rec-grid" id="discoverGrid" role="list"></div>
-  </div>
-
-  <!-- Group Watch -->
-  <div id="groupSection" role="region" aria-label="Group watch finder">
-    <h2>&#128101; Group Watch Finder</h2>
-    <p class="gs-hint">Add everyone in your group, merge their sensitivities, and find movies with none of them flagged.</p>
-
-    <div class="group-layout">
-      <!-- Left: member builder -->
-      <div class="group-col">
-        <h3>Group Members</h3>
-        <div class="member-list" id="memberList"></div>
-        <div class="member-form">
-          <input type="text" id="memberName" placeholder="Member name (e.g. Sarah)" aria-label="Member name">
-          <p style="font-size:.78rem;color:var(--muted);margin:2px 0">Their sensitivities:</p>
-          <div class="member-sens-grid" id="memberSensGrid"></div>
-          <button class="btn btn-sm" onclick="addMember()">+ Add Member</button>
-          <p id="addMemberMsg" role="alert" style="font-size:.8rem;color:#ff8a80;margin-top:6px;min-height:16px"></p>
-        </div>
-        <button class="btn btn-sm btn-ghost" onclick="mergeGroupProfiles()" id="mergeBtn" disabled>&#9881; Merge Profiles</button>
-        <p id="mergeMsg" role="alert" style="font-size:.8rem;color:#ff8a80;margin-top:6px;min-height:16px"></p>
-      </div>
-
-      <!-- Right: merged profile + find movies -->
-      <div class="group-col">
-        <h3>Group Profile</h3>
-        <div id="mergedProfile" aria-live="polite">
-          <p class="mp-summary" id="mpSummary"></p>
-          <p style="font-size:.77rem;color:var(--muted);margin-bottom:4px">All sensitivities:</p>
-          <div class="mp-row" id="mpTags"></div>
-          <p class="live-only" style="font-size:.77rem;color:var(--muted);margin-bottom:4px;margin-top:8px">Avoid genres:</p>
-          <div class="mp-row live-only" id="mpAvoid"></div>
-          <p class="live-only" style="font-size:.77rem;color:var(--muted);margin-bottom:4px;margin-top:8px">Suggested genres:</p>
-          <div class="mp-row live-only" id="mpReco"></div>
-        </div>
-
-        <h3 style="margin-top:14px">Find Movies</h3>
-        <div class="group-controls">
-          <select id="moodSelect" aria-label="Mood preference">
-            <option value="">Any mood</option>
-            <option value="comedy">Comedy</option>
-            <option value="feel-good">Feel-good</option>
-            <option value="adventure">Adventure</option>
-            <option value="family">Family</option>
-            <option value="drama">Drama</option>
-            <option value="animation">Animation</option>
-            <option value="sci-fi">Sci-Fi</option>
-            <option value="romance">Romance</option>
-            <option value="documentary">Documentary</option>
-          </select>
-          <button class="btn btn-sm" onclick="findGroupMovies()" id="groupRecBtn" disabled>&#127916; Find Movies</button>
-        </div>
-        <div id="groupRecMsg" aria-live="polite"></div>
-        <div class="group-rec-grid" id="groupRecGrid" role="list"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Watchlist -->
-  <div id="watchlistSection" role="region" aria-label="My watchlist">
-    <h2>&#128203; My Watchlist</h2>
-    <p class="wl-hint">Movies are ranked safest-to-most-triggering based on your sensitivity profile.</p>
-    <button class="btn btn-sm" id="wlRankBtn" onclick="rankWatchlist()">&#127775; Rank by My Sensitivities</button>
-    <div id="wlRankMsg" aria-live="polite"></div>
-    <div id="wlGrid" class="wl-grid" role="list" aria-label="Watchlist movies"></div>
-  </div>
-
-  <!-- Content Twins (K-Means cluster neighbors) -->
-  <div id="twinsSection" role="region" aria-label="Content twins" style="display:none">
-    <h2>&#129504; Films with a Similar Content Profile</h2>
-    <p class="twins-hint" id="twinsHint"></p>
-    <div class="twins-grid" id="twinsGrid" role="list"></div>
-  </div>
-
-  <!-- Recommendations -->
-  <div id="recoSection" role="region" aria-label="Movie recommendations">
-    <h2>&#127902; Similar Movies Without...</h2>
-    <div class="reco-controls">
-      <label for="avoidSelect" class="sr-only">Warning category to avoid</label>
-      <select id="avoidSelect" aria-label="Select a warning category to avoid">
-        <option value="">Select a warning to avoid</option>
-        <option value="violence_gore">Violence &amp; Gore</option>
-        <option value="self_harm_suicide">Self-Harm &amp; Suicide</option>
-        <option value="miscarriage_pregnancy_loss">Miscarriage / Pregnancy Loss</option>
-        <option value="sexual_content_nudity">Sexual Content &amp; Nudity</option>
-        <option value="animal_abuse">Animal Abuse</option>
-        <option value="substances">Substance Use</option>
-        <option value="language">Language</option>
-        <option value="horror_intensity">Horror / Intensity</option>
-      </select>
-      <button class="btn btn-sm" onclick="fetchRecommendations()">Find Movies</button>
-    </div>
-    <div id="recoMsg" aria-live="polite"></div>
-    <div id="recoResults" aria-label="Recommended movies"></div>
-  </div>
-
   <!-- Reviews -->
-  <div id="reviewSection" role="region" aria-label="User reviews">
-    <h2>&#11088; Reviews &amp; Ratings</h2>
+  <div id="reviewSection" class="section" style="display:none" role="region" aria-label="Ratings and reviews">
+    <h2>Ratings<span class="live-only"> and reviews</span></h2>
 
     <!-- External ratings (IMDb, RT, Metacritic) -->
     <div id="extRatingsWrap" style="display:none">
-      <p style="font-size:.82rem;color:var(--muted);margin-bottom:8px">From critics &amp; aggregators:</p>
       <div id="extRatings" class="ratings-row" aria-label="External ratings"></div>
       <hr class="section-divider live-only">
     </div>
 
     <!-- External written reviews from TMDB -->
     <div id="extReviewsWrap" style="display:none">
-      <p style="font-size:.85rem;font-weight:600;margin-bottom:10px">Critic Reviews</p>
+      <h3>Reviews on TMDB</h3>
       <div id="extReviewsList" aria-label="Critic reviews"></div>
       <hr class="section-divider">
     </div>
 
     <!-- User review form -->
-    <p class="live-only" style="font-size:.85rem;font-weight:600;margin-bottom:10px">User Reviews</p>
+    <h3 class="live-only">Reviews on ReelShield</h3>
     <div class="review-form live-only" id="reviewFormWrap">
-      <div id="reviewLoginNote" style="font-size:.85rem;color:var(--muted);margin-bottom:8px;display:none">
-        <a href="#authBar" style="color:var(--accent)">Log in</a> to post a review.
+      <div id="reviewLoginNote" style="display:none">
+        <a href="#authBar">Log in</a> to post a review.
       </div>
       <div id="reviewFormInner">
         <p class="review-form-lbl" id="ratingLbl">Your rating</p>
@@ -317,8 +155,8 @@
           <button class="star" data-v="5" onclick="setStar(5)" aria-label="5 stars">&#9733;</button>
         </div>
         <label for="reviewTA">Your review</label>
-        <textarea id="reviewTA" placeholder="Share your thoughts..." aria-label="Your review"></textarea>
-        <button class="btn btn-sm" onclick="submitReview()">Post Review</button>
+        <textarea id="reviewTA" aria-label="Your review"></textarea>
+        <button class="btn" onclick="submitReview()">Post review</button>
         <div id="reviewMsg" aria-live="polite"></div>
       </div>
     </div>
@@ -326,8 +164,120 @@
     <div class="review-list live-only" id="reviewList" aria-live="polite"></div>
   </div>
 
+  <!-- Content Twins (K-Means cluster neighbors) -->
+  <div id="twinsSection" class="section" role="region" aria-label="Films with similar warnings" style="display:none">
+    <h2>Films with similar warnings</h2>
+    <p class="hint" id="twinsHint"></p>
+    <div class="films" id="twinsGrid" role="list"></div>
+  </div>
+
+  <!-- Recommendations -->
+  <div id="recoSection" class="section" style="display:none" role="region" aria-label="Movie recommendations">
+    <h2>Similar films without&hellip;</h2>
+    <div class="inline-controls">
+      <label for="avoidSelect" class="sr-only">Warning category to avoid</label>
+      <select id="avoidSelect" aria-label="Select a warning category to avoid">
+        <option value="">Choose a warning</option>
+        <option value="violence_gore">Violence and gore</option>
+        <option value="self_harm_suicide">Self-harm and suicide</option>
+        <option value="miscarriage_pregnancy_loss">Miscarriage and pregnancy loss</option>
+        <option value="sexual_content_nudity">Sexual content and nudity</option>
+        <option value="animal_abuse">Animal abuse</option>
+        <option value="substances">Substance use</option>
+        <option value="language">Language</option>
+        <option value="horror_intensity">Horror and intensity</option>
+      </select>
+      <button class="btn" onclick="fetchRecommendations()">Find movies</button>
+    </div>
+    <div id="recoMsg" class="msg-line" aria-live="polite"></div>
+    <div id="recoResults" class="films"></div>
+  </div>
+
+  <!-- Discover (merged mood + warning avoidance) -->
+  <div id="discoverSection" class="section" role="region" aria-label="Find movies">
+    <h2>Find movies</h2>
+    <div class="two-col">
+      <div>
+        <h3>What are you in the mood for?</h3>
+        <div role="group" aria-label="Mood selection">
+          <button class="mood-option" data-mood="I need something light and easy" onclick="selectMood(this)" aria-pressed="false">Something light and easy</button>
+          <button class="mood-option" data-mood="I'm okay with some emotion but nothing heavy" onclick="selectMood(this)" aria-pressed="false">Some emotion, but nothing heavy</button>
+          <button class="mood-option" data-mood="I can handle something intense tonight" onclick="selectMood(this)" aria-pressed="false">Something intense</button>
+          <button class="mood-option" data-mood="I want to feel something deep — bring it on" onclick="selectMood(this)" aria-pressed="false">Something deep</button>
+          <button class="mood-option" data-mood="I need comfort and familiarity" onclick="selectMood(this)" aria-pressed="false">Something comforting</button>
+        </div>
+        <div class="live-only">
+          <input type="text" id="moodCustom" class="mood-custom-input" placeholder="Or describe your mood"
+                 oninput="onMoodCustomInput()" aria-label="Describe your mood in your own words">
+        </div>
+      </div>
+      <div>
+        <h3>What should we leave out? Pick up to three.</h3>
+        <div class="checks" id="avoidGrid"></div>
+        <p id="avoidLimitMsg" class="fine"></p>
+      </div>
+    </div>
+    <button class="btn" onclick="discoverMovies()" id="discoverBtn">Find movies</button>
+    <p id="moodProfileBox" class="msg-line" aria-live="polite" style="display:none"></p>
+    <div id="discoverMsg" class="msg-line" aria-live="polite"></div>
+    <div class="films" id="discoverGrid" role="list"></div>
+  </div>
+
+  <!-- Group Watch -->
+  <div id="groupSection" class="section" role="region" aria-label="Group watch">
+    <h2>Group watch</h2>
+    <p class="hint">Add each person and what they avoid. We&rsquo;ll look for films where the AI found none of it.</p>
+    <div class="two-col">
+      <div>
+        <h3>Who&rsquo;s watching?</h3>
+        <div id="memberList"></div>
+        <div class="member-form">
+          <input type="text" id="memberName" placeholder="Name" aria-label="Name">
+          <div class="checks" id="memberSensGrid"></div>
+          <button class="btn btn-ghost" onclick="addMember()">Add person</button>
+        </div>
+        <p id="addMemberMsg" class="error-line" role="alert"></p>
+      </div>
+      <div>
+        <h3>What will everyone watch?</h3>
+        <button class="btn" onclick="mergeGroupProfiles()" id="mergeBtn" disabled>Combine everyone&rsquo;s lists</button>
+        <p id="mergeMsg" class="error-line" role="alert"></p>
+        <div id="mergedProfile" aria-live="polite" style="margin-top:14px">
+          <p id="mpSummary"></p>
+          <ul id="mpTags"></ul>
+        </div>
+        <div class="inline-controls" style="margin-top:14px">
+          <select id="moodSelect" aria-label="Kind of film">
+            <option value="">Any kind of film</option>
+            <option value="comedy">Comedy</option>
+            <option value="adventure">Adventure</option>
+            <option value="family">Family</option>
+            <option value="drama">Drama</option>
+            <option value="animation">Animation</option>
+            <option value="sci-fi">Science fiction</option>
+            <option value="romance">Romance</option>
+            <option value="documentary">Documentary</option>
+          </select>
+          <button class="btn" onclick="findGroupMovies()" id="groupRecBtn" disabled>Find movies</button>
+        </div>
+      </div>
+    </div>
+    <div id="groupRecMsg" class="msg-line" aria-live="polite"></div>
+    <div class="films" id="groupRecGrid" role="list"></div>
+  </div>
+
+  <!-- Watchlist -->
+  <div id="watchlistSection" class="section" style="display:none" role="region" aria-label="My watchlist">
+    <h2>My watchlist</h2>
+    
+    <button class="btn" id="wlRankBtn" onclick="rankWatchlist()">Rank by what I avoid</button>
+    <div id="wlRankMsg" class="msg-line" aria-live="polite"></div>
+    <div id="wlGrid" class="films" role="list" aria-label="Watchlist movies"></div>
+  </div>
+
   </main>
   <footer class="credits">
+    <p id="codeLink" hidden>This is the free version of ReelShield. It uses saved warnings instead of a live AI. <a href="https://github.com/abigailkeegan/reelshield">The full app is on GitHub.</a></p>
     <p>This product uses the TMDB API but is not endorsed or certified by TMDB. Film details and posters are from <a href="https://www.themoviedb.org/">TMDB</a>, and ratings are from <a href="https://www.omdbapi.com/">OMDb</a>.</p>
     <p>Most warnings were written by Gemini, which also read Wikipedia plots (CC BY-SA 4.0).</p>
   </footer>
@@ -336,7 +286,7 @@
 <!-- Prompt Editor Modal -->
 <div class="modal-overlay" id="promptModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
   <div class="modal">
-    <h2 id="modalTitle">&#9999;&#65039; AI Prompt</h2>
+    <h2 id="modalTitle">AI prompt</h2>
     <p id="promptLocked" class="modal-msg" hidden>
       The prompt is locked in Hugging Face. You can deploy your own ReelShield for an editable prompt.
     </p>
@@ -350,8 +300,8 @@
     <label id="promptTokenLabel" for="promptToken" class="hint">Admin token (required to save or reset):</label>
     <input id="promptToken" type="password" autocomplete="off" spellcheck="false">
     <div class="modal-actions">
-      <button id="promptSaveBtn" class="btn" onclick="savePrompt()">Save Prompt</button>
-      <button id="promptResetBtn" class="btn btn-ghost" onclick="resetPrompt()">Reset to Default</button>
+      <button id="promptSaveBtn" class="btn" onclick="savePrompt()">Save prompt</button>
+      <button id="promptResetBtn" class="btn btn-ghost" onclick="resetPrompt()">Reset to default</button>
       <button class="btn btn-ghost" onclick="closePromptEditor()">Cancel</button>
     </div>
     <p id="promptMsg" class="modal-msg" aria-live="polite"></p>
