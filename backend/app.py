@@ -166,7 +166,7 @@ WARNING_CATEGORIES = [
     "violence_gore", "self_harm_suicide",
     "miscarriage_pregnancy_loss", "sexual_content_nudity",
     "animal_abuse", "substances", "language",
-    "horror_intensity", "flashing_lights"
+    "horror_intensity"
 ]
 
 # ─── DEFAULT PROMPT ───────────────────────────────────────────
@@ -205,7 +205,6 @@ INSTRUCTIONS:
 - self_harm_suicide: does the film include self-harm, suicide, attempts, threats, or suicidal thoughts in any form, including a character's suicide before the story starts? Thoughts about death in general, natural death, murder, and dying to save others do not count.
 - miscarriage_pregnancy_loss: does the film include miscarriage, stillbirth, or other pregnancy loss, even briefly, without dialogue, or as backstory?
 - animal_abuse: is an animal hurt, killed, or mistreated, including hunting? Artificial animals and animals that are treated well do not count.
-- flashing_lights: does the film contain strobe effects, rapid cuts, or flashing visuals that could trigger photosensitive epilepsy? Be specific.
 
 Return ONLY valid JSON, no markdown fences, no commentary:
 {{
@@ -218,8 +217,7 @@ Return ONLY valid JSON, no markdown fences, no commentary:
     "animal_abuse": {{"severity": 0, "confidence": 1.0, "notes": ""}},
     "substances": {{"severity": 0, "confidence": 1.0, "notes": ""}},
     "language": {{"severity": 0, "confidence": 1.0, "notes": ""}},
-    "horror_intensity": {{"severity": 0, "confidence": 1.0, "notes": ""}},
-    "flashing_lights": {{"severity": 0, "confidence": 1.0, "notes": ""}}
+    "horror_intensity": {{"severity": 0, "confidence": 1.0, "notes": ""}}
   }},
   "spoiler_full": {{
     "violence_gore": {{"severity": 0, "confidence": 1.0, "notes": ""}},
@@ -229,8 +227,7 @@ Return ONLY valid JSON, no markdown fences, no commentary:
     "animal_abuse": {{"severity": 0, "confidence": 1.0, "notes": ""}},
     "substances": {{"severity": 0, "confidence": 1.0, "notes": ""}},
     "language": {{"severity": 0, "confidence": 1.0, "notes": ""}},
-    "horror_intensity": {{"severity": 0, "confidence": 1.0, "notes": ""}},
-    "flashing_lights": {{"severity": 0, "confidence": 1.0, "notes": ""}}
+    "horror_intensity": {{"severity": 0, "confidence": 1.0, "notes": ""}}
   }}
 }}"""
 
@@ -367,6 +364,8 @@ CHAT_HISTORY_TURNS = 6
 CHAT_MAX_CHARS = 2000
 # Below this confidence, "no content found" counts as unknown.
 MIN_CLEAR_CONFIDENCE = 0.4
+# How heavy a film can be for each mood limit Gemini can return.
+MAX_SEVERITY = {"exclude_all": 0, "mild_ok": 1, "moderate_ok": 2, "all_ok": 3}
 
 
 # ─── HELPERS ──────────────────────────────────────────────────
@@ -408,7 +407,7 @@ def ask_gemini_json(prompt: str, kind: type = dict, thinking: str = "low"):
 
 
 def is_complete(block) -> bool:
-    """True when all nine categories have a severity from 0 to 3."""
+    """True when every category has a severity from 0 to 3."""
     return isinstance(block, dict) and all(
         isinstance(block.get(cat), dict)
         and type(block[cat].get("severity")) is int
@@ -625,7 +624,7 @@ class MovieDatabase:
         return [r for r in parsed if r[2].get("disclaimer") != "Fallback"]
 
     def get_well_assessed_movies(self, min_categories: int = 5, min_avg_confidence: float = 0.4) -> list:
-        """Return movies where at least min_categories of the 9 warning categories
+        """Return movies where at least min_categories of the warning categories
         have an explicit severity value AND the average confidence across the
         populated categories is at least min_avg_confidence.
 
@@ -888,7 +887,7 @@ class MovieDataFetcher:
 class ContentWarningGenerator:
     @staticmethod
     def generate_warnings(movie_data: Dict, prompt_template: str) -> Dict:
-        """Return warnings for all nine categories, or raise GeminiError."""
+        """Return warnings for every category, or raise GeminiError."""
         plot, looked_up = None, True
         try:
             plot = fetch_plot(movie_data.get("imdb_id"))
@@ -1382,7 +1381,7 @@ def chat():
     mode_note = "You may discuss all plot details." if data.get("spoiler_mode") else "Do NOT reveal plot twists or endings."
     prompt = (
         f'You are a helpful movie content advisor. Movie: {movie["title"]} ({movie.get("year","")})\n'
-        f"{mode_note}\nAnswer in 2-3 sentences.\n\n"
+        f"{mode_note}\nAnswer in 2-3 sentences. If asked about flashing lights, say ReelShield has no data on them and suggest checking doesthedogdie.com.\n\n"
     )
     history = data.get("history")
     for m in (history if isinstance(history, list) else [])[-CHAT_HISTORY_TURNS:]:
@@ -1661,13 +1660,21 @@ def discover():
         except GeminiError as ex:
             print(f"Mood interpret error: {ex}")
 
-    # Step 2: Fetch well-assessed movies from local DB (>=5 of 9 warning categories populated)
+    # Step 2: Fetch well-assessed movies from local DB (at least 5 warning categories filled in)
     pool = db.get_well_assessed_movies()
 
     # Step 3: Filter to movies that pass avoided categories
     candidates = [
         c for c in pool
         if all(is_clear(c["warnings"], cat) for cat in avoid_cats)
+    ]
+
+    # Gemini also says how heavy a film can be for this mood, so a "light"
+    # mood never gets films with moderate or severe content.
+    limit = MAX_SEVERITY.get((mood_profile or {}).get("warning_threshold"), 3)
+    candidates = [
+        c for c in candidates
+        if all(((c["warnings"].get(cat) or {}).get("severity") or 0) <= limit for cat in WARNING_CATEGORIES)
     ]
 
     if not candidates:

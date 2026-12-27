@@ -19,8 +19,7 @@ def _sf_block():
         "animal_abuse": {"severity": 0, "confidence": 1.0, "notes": ""},
         "substances": {"severity": 1, "confidence": 0.8, "notes": "Social drinking"},
         "language": {"severity": 0, "confidence": 1.0, "notes": ""},
-        "horror_intensity": {"severity": 0, "confidence": 1.0, "notes": ""},
-        "flashing_lights": {"severity": 0, "confidence": 1.0, "notes": ""},
+        "horror_intensity": {"severity": 0, "confidence": 1.0, "notes": ""}
     }
 
 

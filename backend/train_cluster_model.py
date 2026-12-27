@@ -2,8 +2,7 @@
 """
 Train the K-Means content-cluster model and populate movie_clusters.
 
-Pulls every well-assessed film, fits K-Means (default K=5) on the 9-dim
-warning severity vector, prints centroid profiles + cluster sizes, saves
+Pulls every well-assessed film, fits K-Means (default K=5) on the warning severity vector, prints centroid profiles + cluster sizes, saves
 the model to data/cluster_model.pkl, and writes cluster assignments to
 the movie_clusters table.
 

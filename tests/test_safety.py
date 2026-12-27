@@ -48,7 +48,7 @@ def without(category):
     "Sorry, I can't help with that.",
     "[]",
     '{"spoiler_free": {}}',
-    without("flashing_lights"),
+    without("horror_intensity"),
 ])
 def test_failed_check_is_not_saved_and_is_retried(client, app_module, reply):
     set_gemini(app_module, reply)
@@ -59,7 +59,7 @@ def test_failed_check_is_not_saved_and_is_retried(client, app_module, reply):
 
     set_gemini(app_module, json.dumps(MOCK_WARNINGS))
     warnings = client.post("/api/load_movie", json={"tmdb_id": 597}).get_json()["warnings"]
-    assert warnings["spoiler_free"]["flashing_lights"]["severity"] == 1
+    assert warnings["spoiler_free"]["violence_gore"]["severity"] == 2
     assert app_module.db.get_warnings(597) == warnings
 
 
@@ -94,7 +94,7 @@ def test_similar_without_only_keeps_films_that_were_checked(client, app_module, 
     monkeypatch.setattr(app_module.fetcher, "get_similar",
                         lambda *a, **k: [{"tmdb_id": 1, "title": "Other", "year": "2000"}])
     set_gemini(app_module, reply)
-    res = client.post("/api/recommendations/597", json={"avoid_category": "flashing_lights"})
+    res = client.post("/api/recommendations/597", json={"avoid_category": "animal_abuse"})
     assert bool(res.get_json()["recommendations"]) is passes
 
 

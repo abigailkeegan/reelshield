@@ -1,0 +1,35 @@
+name: Publish the free version
+
+# Builds the free version from the saved films and puts it on GitHub Pages.
+# It needs no keys. Turn Pages on first: Settings > Pages > Source > GitHub Actions.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency: pages
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install "numpy>=1.26,<3" "scikit-learn>=1.7,<2" "joblib>=1.3,<2"
+      - run: python free-site/build.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - id: publish
+        uses: actions/deploy-pages@v4

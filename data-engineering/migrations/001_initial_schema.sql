@@ -36,13 +36,12 @@ CREATE INDEX IF NOT EXISTS idx_movies_updated ON movies(last_updated);
 --     "animal_abuse":               {"severity": 0-3, "confidence": 0-1, "notes": ""},
 --     "substances":                 {"severity": 0-3, "confidence": 0-1, "notes": ""},
 --     "language":                   {"severity": 0-3, "confidence": 0-1, "notes": ""},
---     "horror_intensity":           {"severity": 0-3, "confidence": 0-1, "notes": ""},
---     "flashing_lights":            {"severity": 0-3, "confidence": 0-1, "notes": ""}
+--     "horror_intensity":           {"severity": 0-3, "confidence": 0-1, "notes": ""}
 --   }
 -- }
 CREATE TABLE IF NOT EXISTS content_warnings (
     tmdb_id       INTEGER PRIMARY KEY,
-    warnings_json TEXT    NOT NULL,   -- JSON blob: all 9 warning categories
+    warnings_json TEXT    NOT NULL,   -- JSON blob: all warning categories
     last_updated  TEXT    NOT NULL,   -- ISO 8601 datetime
     FOREIGN KEY (tmdb_id) REFERENCES movies(tmdb_id) ON DELETE CASCADE
 );

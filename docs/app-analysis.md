@@ -147,19 +147,21 @@ Our notes don't list all eight tasks for each person, so we don't report a compl
 
 We also tried a genre classifier, but removed it because it performed poorly (macro F1 0.45, `dc8db96`).
 
+In December 2026 we also removed the flashing lights category, even though participants liked it. We had no data to check those warnings against, and a wrong one could cause a seizure. The page now links to [Does the Dog Die](https://www.doesthedogdie.com/) for that instead.
+
 We haven't run a second round, so we don't know how much these changes helped.
 
 ## 7. Model results
 
-We rebuilt both models in December 2026, after rechecking the saved warnings (section 8).
+We rebuilt both models in December 2026, after rechecking the saved warnings (section 8) and removing flashing lights.
 
 | | Old warnings | New warnings |
 |---|---:|---:|
-| Age bucket accuracy, 5-fold test repeated 10 times | 75.6% | 80.6% |
+| Age bucket accuracy, 5-fold test repeated 10 times | 75.8% | 80.9% |
 | Accuracy if you always guess "adult" | 44.1% | 44.3% |
-| K-Means silhouette score | 0.168 | 0.18 |
+| K-Means silhouette score | 0.218 | 0.19 |
 
-The new warnings make the age bucket easier to predict. The film groups still overlap about as much as before. Each group is now named after the warnings it has more of than the others: milder content overall (105 films), flashing lights and horror (117), horror and violence (67), self-harm or suicide and horror (65), and strong language and sexual content (63). "Avatar: Fire and Ash" has no group because we found no plot for it and Gemini was only 30% confident.
+The new warnings make the age bucket easier to predict. The film groups overlap a little more than before. Each group is now named after the warnings it has more of than the others: milder content overall (101 films), sexual content (94), horror (89), strong language and sexual content (69), and self-harm or suicide and horror (63). Two films have no group because Gemini's average confidence was too low.
 
 The rest of this section is from the original project. Those numbers come from [`compute_ml_metrics.py`](../data-engineering/compute_ml_metrics.py), run on the live database before the [data audit](../data-engineering/data-quality-audit.md), when it had 421 films.
 
@@ -261,11 +263,10 @@ The number of films with each warning, straight from the new version:
 | Alcohol or drugs | 317 | 328 | 35 | 24 |
 | Strong language | 348 | 363 | 25 | 10 |
 | Horror | 303 | 296 | 24 | 31 |
-| Flashing lights | 166 | 208 | 65 | 23 |
 
 Some of the added warnings are a stretch. For example, "Parasite" got a mild animal warning with a note that no animals are harmed.
 
-**What we kept and removed:** The new version dropped 52 old warnings for suicide, pregnancy loss, or animal harm. We kept 31 of them, and Abi reviewed each one. She kept 21, like the one for the family dog in "Signs," and removed 9. The one for pregnancy loss in "Schindler's List" is now a note about violence toward a pregnant person. It isn't counted as a warning, but the film is still left out when someone avoids pregnancy loss. The app marks all 31 as "Reviewed by our team," and later rechecks won't replace them. We removed the other 21 because the old note didn't describe that content, like the one for the tractors in "Cars." We also removed 27 of the new version's added warnings that looked like a stretch. Claude picked those 48 by reading Gemini's notes, and Abi approved removing them without checking each film. All 79 are in [`films-to-check.csv`](../data-engineering/films-to-check.csv). We didn't review the other six categories this way.
+**What we kept and removed:** The new version dropped 52 old warnings for suicide, pregnancy loss, or animal harm. We kept 31 of them, and Abi reviewed each one. She kept 21, like the one for the family dog in "Signs," and removed 9. The one for pregnancy loss in "Schindler's List" is now a note about violence toward a pregnant person. It isn't counted as a warning, but the film is still left out when someone avoids pregnancy loss. Later rechecks won't replace these 31. We removed the other 21 because the old note didn't describe that content, like the one for the tractors in "Cars." We also removed 27 of the new version's added warnings that looked like a stretch. Claude picked those 48 by reading Gemini's notes, and Abi approved removing them without checking each film. All 79 are in [`films-to-check.csv`](../data-engineering/films-to-check.csv). We didn't review the other categories this way.
 
 The labels and ratings for the second check are in [`recheck-results.csv`](../data-engineering/recheck-results.csv).
 
@@ -273,7 +274,6 @@ The labels and ratings for the second check are in [`recheck-results.csv`](../da
 
 - How often the new version warns about something that isn't in the film.
 - Overall accuracy, using reports from people who have seen the films.
-- Flashing lights, which need a source that checks for them.
 - Load time for films that aren't saved yet.
 - A second round of user testing, with more people and without our help.
 - Whether the rating badges and recommendations are useful to people.

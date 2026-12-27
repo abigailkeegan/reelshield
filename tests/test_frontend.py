@@ -31,7 +31,6 @@ def test_index_has_required_sections(client):
         'discoverSection',  # Find Movies
         'groupSection',     # Group Watch Finder
         'watchlistSection', # Watchlist
-        'epiBar',           # Photosensitive epilepsy banner
         'sensitivityModal', # Sensitivities editor modal
     ]
     for sid in required_ids:
@@ -46,7 +45,7 @@ def test_accessibility_hooks_present(client):
     # Live regions for non-disruptive updates (search results, status messages)
     assert 'aria-live="polite"' in body
 
-    # Epilepsy banner uses role="alert" for highest-priority announcement
+    # Failed checks use role="alert" for highest-priority announcement
     assert 'role="alert"' in body
 
     # Modal dialogs are marked correctly for screen readers
@@ -62,7 +61,7 @@ def test_accessibility_hooks_present(client):
 
 # ─── WARNING CATEGORIES STAY IN SYNC WITH BACKEND ─────────────
 def test_warning_categories_render_in_ui(client):
-    """All 9 backend warning categories should be reachable from the UI."""
+    """All backend warning categories should be reachable from the UI."""
     body = client.get('/').data.decode('utf-8').lower()
     expected_categories = [
         'violence',           # violence_gore
@@ -73,7 +72,6 @@ def test_warning_categories_render_in_ui(client):
         'substance',          # substances
         'language',
         'horror',             # horror_intensity
-        'flashing',           # flashing_lights
     ]
     for term in expected_categories:
         assert term in body, f'Warning category term missing from UI: "{term}"'

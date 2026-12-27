@@ -41,3 +41,6 @@ seed_bulk_errors.txt
 
 # Cache snapshots (regenerated from the live DB)
 movies_snapshot.txt
+
+# Free version, built by free-site/build.py
+_site/

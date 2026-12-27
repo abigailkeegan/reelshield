@@ -1,7 +1,7 @@
 """
 ReelShield content-cluster engine.
 
-K-Means over the 9-dim warning severity vector. Films in the same cluster
+K-Means over the warning severity vector. Films in the same cluster
 share a "content profile" — similar mix of violence, language, sexual
 content, etc. — independent of theme or plot.
 
@@ -27,7 +27,7 @@ WARNING_CATEGORIES = [
     "violence_gore", "self_harm_suicide",
     "miscarriage_pregnancy_loss", "sexual_content_nudity",
     "animal_abuse", "substances", "language",
-    "horror_intensity", "flashing_lights",
+    "horror_intensity",
 ]
 
 DEFAULT_K = 5
@@ -38,7 +38,7 @@ SHORT_NAMES = {
     "violence_gore": "violence", "self_harm_suicide": "self-harm or suicide",
     "miscarriage_pregnancy_loss": "pregnancy loss", "sexual_content_nudity": "sexual content",
     "animal_abuse": "animal harm", "substances": "alcohol or drugs", "language": "strong language",
-    "horror_intensity": "horror", "flashing_lights": "flashing lights",
+    "horror_intensity": "horror",
 }
 
 
@@ -51,7 +51,7 @@ class ClusterModel:
 
 
 def _film_warning_vector(warnings_json: dict) -> tuple[np.ndarray, float]:
-    """Return (9-dim severity vector, avg_confidence) for a film."""
+    """Return (severity vector, avg_confidence) for a film."""
     sf = warnings_json.get("spoiler_free") or {}
     sevs = np.zeros(9, dtype=np.float32)
     confs = np.zeros(9, dtype=np.float32)

@@ -17,12 +17,12 @@
     <p>Movie content warnings, with or without spoilers</p>
     <div class="header-btns">
       <button class="settings-btn" onclick="openSensitivityEditor()" aria-label="Edit Sensitivities profile">&#128737; Sensitivities</button>
-      <button class="settings-btn" onclick="openPromptEditor()" aria-label="Edit AI prompt">&#9881; AI Prompt</button>
+      <button class="settings-btn live-only" onclick="openPromptEditor()" aria-label="Edit AI prompt">&#9881; AI Prompt</button>
     </div>
   </header>
 
   <!-- Auth Bar -->
-  <div id="authBar" role="region" aria-label="Account">
+  <div id="authBar" class="live-only" role="region" aria-label="Account">
     <div class="auth-left" id="authStatus">Not logged in</div>
     <div id="authForm" class="auth-inline">
       <input type="text" id="authUser" placeholder="Username" autocomplete="username" aria-label="Username">
@@ -40,7 +40,7 @@
   <div class="modal-overlay" id="sensitivityModal" role="dialog" aria-modal="true" aria-labelledby="sensModalTitle">
     <div class="modal">
       <h2 id="sensModalTitle">&#128737; My Sensitivity Profile</h2>
-      <p class="hint">Select the content categories you want to be warned about. This personalizes your watchlist ranking and badges.</p>
+      <p class="hint">Select the content categories you want to be warned about. This personalizes your recommendations.</p>
       <div class="sens-grid" id="sensGrid"></div>
       <div class="modal-actions">
         <button class="btn" onclick="saveSensitivities()">Save Profile</button>
@@ -51,18 +51,6 @@
   </div>
 
   <main aria-label="ReelShield primary content">
-
-  <!-- Epilepsy Banner -->
-  <div id="epiBar" role="alert" aria-label="Photosensitive epilepsy warning">
-    <div class="inner">
-      <span class="icon" aria-hidden="true">&#9888;&#65039;</span>
-      <div>
-        <h2>Photosensitive Epilepsy Warning</h2>
-        <p>This film contains <strong>flashing lights or rapidly changing visual patterns</strong> that may cause seizures in people with photosensitive epilepsy.</p>
-        <p id="epiNotes"></p>
-      </div>
-    </div>
-  </div>
 
   <!-- Search -->
   <div class="search-box" role="search">
@@ -92,6 +80,7 @@
       <input type="search" id="searchInput" placeholder="e.g. Interstellar, The Dark Knight..."
              autocomplete="off" aria-label="Search for a movie" aria-describedby="searchStatus">
     </div>
+    <div id="freeNote" class="free-note" hidden></div>
     <div id="searchStatus" aria-live="polite"></div>
     <div id="searchResults" class="results" role="region" aria-label="Search results"></div>
   </div>
@@ -114,8 +103,8 @@
       </div>
       <p id="spHint" class="sp-hint">Spoiler mode may reveal plot details in warning descriptions.</p>
       <p id="genreNote" aria-live="polite"></p>
-      <p class="sp-hint" style="margin-bottom:8px">Tap &#128077; or &#128078; on any warning or AI response to tell us if it&rsquo;s accurate.</p>
-      <p class="sp-hint" style="margin-bottom:8px">These warnings come from an AI and can be wrong. If something could harm you, such as flashing lights, check another source too.</p>
+      <p class="sp-hint live-only" style="margin-bottom:8px">Tap &#128077; or &#128078; on any warning or AI response to tell us if it&rsquo;s accurate.</p>
+      <p class="sp-hint" style="margin-bottom:8px">These warnings come from an AI and can be wrong. If something could harm you, check another source too. ReelShield doesn&rsquo;t check for flashing lights, but <a href="https://www.doesthedogdie.com/" target="_blank" rel="noopener">Does the Dog Die</a> has warnings for them.</p>
       <div id="checkFailed" role="alert" style="display:none">
         <p><strong>We couldn&rsquo;t check this film for every warning.</strong> It may still contain any of the content marked &ldquo;Couldn&rsquo;t check.&rdquo;</p>
         <button class="btn btn-sm" onclick="loadMovie(currentTmdbId)">Try again</button>
@@ -129,7 +118,7 @@
       <div id="chatBox" role="log" aria-live="polite" aria-label="Conversation history" tabindex="0">
         <p style="color:var(--muted);font-size:.88rem;">Select a movie to start asking questions.</p>
       </div>
-      <div class="cinput">
+      <div class="cinput live-only">
         <label for="chatIn" class="sr-only">Your question</label>
         <input type="text" id="chatIn" placeholder="Ask about this film's content..."
                aria-label="Your question about the movie">
@@ -141,7 +130,7 @@
   <!-- Discover (merged mood + warning avoidance) -->
   <div id="discoverSection" role="region" aria-label="Find movies">
     <h2>Find Movies</h2>
-    <p class="mood-hint">Choose your mood and the warnings you want to avoid — we'll find the best matches from our movie cache.</p>
+    <p class="mood-hint">Choose your mood and the warnings you want to avoid. We'll find the best matches from our saved films.</p>
 
     <div class="discover-layout">
       <div class="discover-col">
@@ -163,7 +152,7 @@
             I need comfort and familiarity
           </button>
         </div>
-        <div class="mood-custom-row">
+        <div class="mood-custom-row live-only">
           <label for="moodCustom" class="sr-only">Or describe your mood in your own words</label>
           <input type="text" id="moodCustom" class="mood-custom-input"
                  placeholder="Or describe your own mood…"
@@ -228,10 +217,10 @@
           <p class="mp-summary" id="mpSummary"></p>
           <p style="font-size:.77rem;color:var(--muted);margin-bottom:4px">All sensitivities:</p>
           <div class="mp-row" id="mpTags"></div>
-          <p style="font-size:.77rem;color:var(--muted);margin-bottom:4px;margin-top:8px">Avoid genres:</p>
-          <div class="mp-row" id="mpAvoid"></div>
-          <p style="font-size:.77rem;color:var(--muted);margin-bottom:4px;margin-top:8px">Suggested genres:</p>
-          <div class="mp-row" id="mpReco"></div>
+          <p class="live-only" style="font-size:.77rem;color:var(--muted);margin-bottom:4px;margin-top:8px">Avoid genres:</p>
+          <div class="mp-row live-only" id="mpAvoid"></div>
+          <p class="live-only" style="font-size:.77rem;color:var(--muted);margin-bottom:4px;margin-top:8px">Suggested genres:</p>
+          <div class="mp-row live-only" id="mpReco"></div>
         </div>
 
         <h3 style="margin-top:14px">Find Movies</h3>
@@ -287,7 +276,6 @@
         <option value="substances">Substance Use</option>
         <option value="language">Language</option>
         <option value="horror_intensity">Horror / Intensity</option>
-        <option value="flashing_lights">Flashing Lights</option>
       </select>
       <button class="btn btn-sm" onclick="fetchRecommendations()">Find Movies</button>
     </div>
@@ -303,7 +291,7 @@
     <div id="extRatingsWrap" style="display:none">
       <p style="font-size:.82rem;color:var(--muted);margin-bottom:8px">From critics &amp; aggregators:</p>
       <div id="extRatings" class="ratings-row" aria-label="External ratings"></div>
-      <hr class="section-divider">
+      <hr class="section-divider live-only">
     </div>
 
     <!-- External written reviews from TMDB -->
@@ -314,8 +302,8 @@
     </div>
 
     <!-- User review form -->
-    <p style="font-size:.85rem;font-weight:600;margin-bottom:10px">User Reviews</p>
-    <div class="review-form" id="reviewFormWrap">
+    <p class="live-only" style="font-size:.85rem;font-weight:600;margin-bottom:10px">User Reviews</p>
+    <div class="review-form live-only" id="reviewFormWrap">
       <div id="reviewLoginNote" style="font-size:.85rem;color:var(--muted);margin-bottom:8px;display:none">
         <a href="#authBar" style="color:var(--accent)">Log in</a> to post a review.
       </div>
@@ -335,10 +323,14 @@
       </div>
     </div>
 
-    <div class="review-list" id="reviewList" aria-live="polite"></div>
+    <div class="review-list live-only" id="reviewList" aria-live="polite"></div>
   </div>
 
   </main>
+  <footer class="credits">
+    <p>This product uses the TMDB API but is not endorsed or certified by TMDB. Film details and posters are from <a href="https://www.themoviedb.org/">TMDB</a>, and ratings are from <a href="https://www.omdbapi.com/">OMDb</a>.</p>
+    <p>Most warnings were written by Gemini, which also read Wikipedia plots (CC BY-SA 4.0).</p>
+  </footer>
 </div>
 
 <!-- Prompt Editor Modal -->

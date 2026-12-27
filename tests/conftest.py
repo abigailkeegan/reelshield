@@ -25,8 +25,7 @@ MOCK_WARNINGS = {
         "animal_abuse": {"severity": 0, "confidence": 1.0, "notes": ""},
         "substances": {"severity": 1, "confidence": 1.0, "notes": "Social drinking"},
         "language": {"severity": 1, "confidence": 1.0, "notes": "Some mild language"},
-        "horror_intensity": {"severity": 1, "confidence": 1.0, "notes": "Intense disaster sequences"},
-        "flashing_lights": {"severity": 1, "confidence": 1.0, "notes": "Brief flashing during sinking sequence"}
+        "horror_intensity": {"severity": 1, "confidence": 1.0, "notes": "Intense disaster sequences"}
     },
     "spoiler_full": {
         "violence_gore": {"severity": 2, "confidence": 1.0, "notes": "Passengers drown when the Titanic sinks after striking an iceberg; Jack dies of hypothermia in the water"},
@@ -36,8 +35,7 @@ MOCK_WARNINGS = {
         "animal_abuse": {"severity": 0, "confidence": 1.0, "notes": ""},
         "substances": {"severity": 1, "confidence": 1.0, "notes": "Champagne and cigars throughout the first-class scenes"},
         "language": {"severity": 1, "confidence": 1.0, "notes": "Mild language during the chase below decks"},
-        "horror_intensity": {"severity": 1, "confidence": 1.0, "notes": "Sinking sequence with people falling, chaos, screaming"},
-        "flashing_lights": {"severity": 1, "confidence": 1.0, "notes": "Brief flashing when the ship loses power and the lights flicker"}
+        "horror_intensity": {"severity": 1, "confidence": 1.0, "notes": "Sinking sequence with people falling, chaos, screaming"}
     }
 }
 
