@@ -252,8 +252,8 @@ function renderAll(movie, wd, mpaPrediction) {
         `<p class="w-notes">We can't confirm this film has no flashing lights. Check another source if you're sensitive to them.</p></div>`;
     }
     const icon    = cat === 'flashing_lights' && sev > 0 ? '&#9888;&#65039; ' : '';
-    const badge   = sev ? SEV[sev] : 'AI found none';
-    const confTxt = `AI confidence: ${Math.round((d.confidence || 0) * 100)}%`;
+    const badge   = sev ? SEV[sev] : d.reviewed ? 'None found' : 'AI found none';
+    const confTxt = d.reviewed ? 'Reviewed by our team' : `AI confidence: ${Math.round((d.confidence || 0) * 100)}%`;
     const aria    = `${label}: ${badge}. ${confTxt}.${d.notes?' '+d.notes:''}`;
     return `<div class="witem s${sev}" role="listitem" aria-label="${esc(aria)}">` +
       `<div class="w-head"><span class="w-lbl">${icon}${esc(label)}</span><span class="w-badge">${badge}</span></div>`+

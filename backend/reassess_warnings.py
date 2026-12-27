@@ -39,6 +39,14 @@ def _all_zero(sf: dict) -> bool:
     return max((float((sf.get(k) or {}).get("severity") or 0) for k in CATS), default=0) == 0
 
 
+def keep_reviewed(saved: dict, new: dict) -> None:
+    """Carry over warnings a person has checked, so Gemini can't replace them."""
+    for block in ("spoiler_free", "spoiler_full"):
+        for cat, w in (saved.get(block) or {}).items():
+            if isinstance(w, dict) and w.get("reviewed"):
+                new[block][cat] = w
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", default=os.environ.get("DB_PATH", "./data/movie_cache.db"))
@@ -64,7 +72,7 @@ def main() -> None:
         if (args.all and "plot_source" not in saved) or (
             not args.all and _all_zero(saved.get("spoiler_free") or {})
         ):
-            targets.append((tid, title, year, json.loads(mj or "{}")))
+            targets.append((tid, title, year, json.loads(mj or "{}"), wj))
 
     print(f"{len(targets)} films to re-check")
     if args.limit:
@@ -72,12 +80,12 @@ def main() -> None:
         print(f"  (limited to {len(targets)} this run)")
 
     if args.dry_run:
-        for tid, t, y, _ in targets:
+        for tid, t, y, *_ in targets:
             print(f"  {tid:<8} {t} ({y})")
         return
 
     updated = still_zero = failed = failed_in_a_row = 0
-    for i, (tid, title, year, meta) in enumerate(targets, 1):
+    for i, (tid, title, year, meta, saved_json) in enumerate(targets, 1):
         movie_data = {
             "title":            meta.get("title") or title,
             "year":             meta.get("year") or year,
@@ -89,6 +97,7 @@ def main() -> None:
         }
         try:
             new = app.warning_gen.generate_warnings(movie_data, app.DEFAULT_PROMPT_TEMPLATE)
+            keep_reviewed(json.loads(saved_json or "{}"), new)
         except Exception as e:
             failed += 1
             failed_in_a_row += 1
