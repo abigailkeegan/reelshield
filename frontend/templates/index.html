@@ -52,18 +52,6 @@
 
   <main aria-label="ReelShield primary content">
 
-  <!-- Epilepsy Banner -->
-  <div id="epiBar" role="alert" aria-label="Photosensitive epilepsy warning">
-    <div class="inner">
-      <span class="icon" aria-hidden="true">&#9888;&#65039;</span>
-      <div>
-        <h2>Photosensitive Epilepsy Warning</h2>
-        <p>This film contains <strong>flashing lights or rapidly changing visual patterns</strong> that may cause seizures in people with photosensitive epilepsy.</p>
-        <p id="epiNotes"></p>
-      </div>
-    </div>
-  </div>
-
   <!-- Search -->
   <div class="search-box" role="search">
     <label class="search-lbl" for="searchInput">Search for a movie</label>
@@ -116,7 +104,7 @@
       <p id="spHint" class="sp-hint">Spoiler mode may reveal plot details in warning descriptions.</p>
       <p id="genreNote" aria-live="polite"></p>
       <p class="sp-hint live-only" style="margin-bottom:8px">Tap &#128077; or &#128078; on any warning or AI response to tell us if it&rsquo;s accurate.</p>
-      <p class="sp-hint" style="margin-bottom:8px">These warnings come from an AI and can be wrong. If something could harm you, such as flashing lights, check another source too.</p>
+      <p class="sp-hint" style="margin-bottom:8px">These warnings come from an AI and can be wrong. If something could harm you, check another source too. ReelShield doesn&rsquo;t check for flashing lights, but <a href="https://www.doesthedogdie.com/" target="_blank" rel="noopener">Does the Dog Die</a> has warnings for them.</p>
       <div id="checkFailed" role="alert" style="display:none">
         <p><strong>We couldn&rsquo;t check this film for every warning.</strong> It may still contain any of the content marked &ldquo;Couldn&rsquo;t check.&rdquo;</p>
         <button class="btn btn-sm" onclick="loadMovie(currentTmdbId)">Try again</button>
@@ -288,7 +276,6 @@
         <option value="substances">Substance Use</option>
         <option value="language">Language</option>
         <option value="horror_intensity">Horror / Intensity</option>
-        <option value="flashing_lights">Flashing Lights</option>
       </select>
       <button class="btn btn-sm" onclick="fetchRecommendations()">Find Movies</button>
     </div>

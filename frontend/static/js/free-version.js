@@ -3,7 +3,7 @@
 // matches backend/comfort_distance_recommender.py (see tests/test_free_site.py).
 const FREE_CATS = [
   'violence_gore', 'self_harm_suicide', 'miscarriage_pregnancy_loss', 'sexual_content_nudity',
-  'animal_abuse', 'substances', 'language', 'horror_intensity', 'flashing_lights'
+  'animal_abuse', 'substances', 'language', 'horror_intensity'
 ];
 const GENRES = {
   28:'Action', 12:'Adventure', 16:'Animation', 35:'Comedy', 80:'Crime', 99:'Documentary', 18:'Drama',
@@ -151,7 +151,7 @@ if (typeof module !== 'undefined') {
   const liveFetch = window.fetch;
   window.fetch = async (url, options = {}) => {
     if (typeof url !== 'string' || !url.startsWith('/api/')) return liveFetch(url, options);
-    const you    = JSON.parse(localStorage.getItem('sensitivities') || '[]');
+    const you    = JSON.parse(localStorage.getItem('sensitivities') || '[]').filter(c => FREE_CATS.includes(c));
     const result = answer(data, url, JSON.parse(options.body || '{}'), you);
     return new Response(JSON.stringify(result || {error: 'This isn’t in the free version.'}), {status: result ? 200 : 404});
   };

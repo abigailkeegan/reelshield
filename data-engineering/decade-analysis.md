@@ -5,6 +5,8 @@ A worked analytics example over the ReelShield cache. Computed by joining `conte
 **Snapshot date:** 2026-06-04
 **Cache size at snapshot:** 418 films, all with generated warnings
 
+This snapshot includes a flashing lights category that ReelShield no longer has.
+
 This refresh runs against the cache after a data-quality remediation (see [data-quality-audit.md](data-quality-audit.md)), which re-assessed 65 films that had been stored with all-zero severities. Correcting those under-reported entries raised the observed averages, especially for violence and intensity, so the numbers here are higher than earlier snapshots.
 
 ---

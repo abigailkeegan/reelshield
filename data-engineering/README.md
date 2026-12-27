@@ -81,8 +81,7 @@ ReelShield uses **SQLite** for both local/Docker development and the deployed Hu
     "animal_abuse":              {"severity": 0-3, "confidence": 0.0-1.0, "notes": ""},
     "substances":                {"severity": 0-3, "confidence": 0.0-1.0, "notes": ""},
     "language":                  {"severity": 0-3, "confidence": 0.0-1.0, "notes": ""},
-    "horror_intensity":          {"severity": 0-3, "confidence": 0.0-1.0, "notes": ""},
-    "flashing_lights":           {"severity": 0-3, "confidence": 0.0-1.0, "notes": ""}
+    "horror_intensity":          {"severity": 0-3, "confidence": 0.0-1.0, "notes": ""}
   },
   "spoiler_full": {
     "violence_gore":             {"severity": 0-3, "confidence": 0.0-1.0, "notes": ""},
@@ -92,8 +91,7 @@ ReelShield uses **SQLite** for both local/Docker development and the deployed Hu
     "animal_abuse":              {"severity": 0-3, "confidence": 0.0-1.0, "notes": ""},
     "substances":                {"severity": 0-3, "confidence": 0.0-1.0, "notes": ""},
     "language":                  {"severity": 0-3, "confidence": 0.0-1.0, "notes": ""},
-    "horror_intensity":          {"severity": 0-3, "confidence": 0.0-1.0, "notes": ""},
-    "flashing_lights":           {"severity": 0-3, "confidence": 0.0-1.0, "notes": ""}
+    "horror_intensity":          {"severity": 0-3, "confidence": 0.0-1.0, "notes": ""}
   }
 }
 ```
@@ -223,7 +221,7 @@ K-Means cluster assignment per film. Used by the "Content twins" UI section (`/a
 |--------|------|-------------|-------------|
 | `tmdb_id` | INTEGER | PRIMARY KEY, FK → `movies.tmdb_id` (ON DELETE CASCADE) | One row per film |
 | `cluster_id` | INTEGER | NOT NULL | 0..K-1; mapping to a human-readable label lives in the `.pkl` (`cluster_names` dict) |
-| `distance_to_centroid` | REAL | | Euclidean distance to the assigned centroid in 9-dim warning space |
+| `distance_to_centroid` | REAL | | Euclidean distance to the assigned centroid in warning space |
 | `model_version` | TEXT | NOT NULL | E.g. `kmeans_k5_seed42` — bumps when the model is retrained |
 | `created_at` | TEXT | NOT NULL | ISO 8601 timestamp |
 
@@ -255,7 +253,7 @@ Thumbs up / thumbs down feedback the user gives on specific warning categories a
 | Source | Type | What We Fetch | Rate Limit |
 |--------|------|---------------|------------|
 | TMDB API | REST | Title, year, genres, runtime, rating, keywords, poster, overview | 50 req/sec |
-| Gemini 2.5 Flash | AI API | Content warnings (9 categories) | 15 req/min (free), higher on paid |
+| Gemini 2.5 Flash | AI API | Content warnings (8 categories) | 15 req/min (free), higher on paid |
 | HF Dataset (`abigailkeegan/reelshield-cache`) | File pull | Pre-warmed `movie_cache.db` + classic-ML `.pkl` artifacts on cold start | N/A |
 | `all-MiniLM-L6-v2` (sentence-transformers) | Local model | 384-dim embedding per film | N/A — runs in-process |
 | `cluster_model.pkl` (K-Means) | Local model | Cluster assignments + content-twins queries | N/A — runs in-process |
@@ -296,7 +294,7 @@ TMDB /movie/{id}/release_dates (MPA certification)
         ▼
 Gemini 2.5 Flash
   Input: title + year + rating + genres + overview + keywords
-  Output: JSON with 9 warning categories
+  Output: JSON with 8 warning categories
         │
         ▼
 Save to SQLite cache; run MPA classifier on the new warning vector

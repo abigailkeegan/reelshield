@@ -7,11 +7,8 @@ const CATS = {
   miscarriage_pregnancy_loss:'Miscarriage / Pregnancy Loss',
   sexual_content_nudity:'Sexual Content & Nudity', animal_abuse:'Animal Abuse',
   substances:'Substance Use', language:'Language',
-  horror_intensity:'Horror / Intensity', flashing_lights:'Flashing Lights (Epilepsy Risk)'
+  horror_intensity:'Horror / Intensity'
 };
-
-// Flashing lights can't be verified, so the app never says there are none.
-const FLASHING_NOTE = ' Flashing lights are not checked. We only leave out films where the AI reported them.';
 
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function announce(m){const r=document.getElementById('live');r.textContent='';setTimeout(()=>r.textContent=m,50);}
@@ -37,8 +34,8 @@ function showLoggedIn(username) {
   // Sync server-side sensitivities to local
   fetch('/api/profile/sensitivities').then(r=>r.json()).then(d=>{
     if (d.ok && d.sensitivities.length) {
-      localSensitivities = d.sensitivities;
-      localStorage.setItem('sensitivities', JSON.stringify(d.sensitivities));
+      localSensitivities = known(d.sensitivities);
+      localStorage.setItem('sensitivities', JSON.stringify(localSensitivities));
     }
   });
 }
@@ -151,7 +148,6 @@ async function loadMovie(id) {
   document.getElementById('searchResults').innerHTML = '';
   document.getElementById('searchInput').value       = '';
   document.getElementById('searchStatus').textContent= '';
-  document.getElementById('epiBar').style.display    = 'none';
   document.getElementById('main').classList.remove('visible');
   document.getElementById('recoSection').style.display   = 'none';
   document.getElementById('reviewSection').style.display = 'none';
@@ -230,10 +226,10 @@ function renderAll(movie, wd, mpaPrediction) {
 
   // Older saved films may not have spoiler_full.
   const warnings = (spoilerMode && wd && wd.spoiler_full) || (wd && wd.spoiler_free) || {};
-  const ORDER    = ['flashing_lights','violence_gore','self_harm_suicide',
+  const ORDER    = ['violence_gore','self_harm_suicide',
     'miscarriage_pregnancy_loss','animal_abuse','sexual_content_nudity','horror_intensity','substances','language'];
   const checked  = c => !!warnings[c] && SEV[warnings[c].severity] !== undefined;
-  const rank     = c => c === 'flashing_lights' ? 9 : checked(c) ? warnings[c].severity + (warnings[c].note_only ? 0.5 : 0) : 4;
+  const rank     = c => checked(c) ? warnings[c].severity + (warnings[c].note_only ? 0.5 : 0) : 4;
   const sorted   = [...ORDER].sort((a, b) => rank(b) - rank(a));
 
   const failed = document.getElementById('checkFailed');
@@ -247,17 +243,11 @@ function renderAll(movie, wd, mpaPrediction) {
         `<div class="w-head"><span class="w-lbl">${esc(label)}</span><span class="w-badge">Couldn't check</span></div></div>`;
     }
     const sev     = d.severity;
-    if (cat === 'flashing_lights' && !sev) {
-      return `<div class="witem unknown" role="listitem" aria-label="${esc(label)}: not checked.">` +
-        `<div class="w-head"><span class="w-lbl">${esc(label)}</span><span class="w-badge">Not checked</span></div>` +
-        `<p class="w-notes">We can't confirm this film has no flashing lights. Check another source if you're sensitive to them.</p></div>`;
-    }
-    const icon    = cat === 'flashing_lights' && sev > 0 ? '&#9888;&#65039; ' : '';
     const badge   = d.note_only ? 'See note' : sev ? SEV[sev] : d.reviewed ? 'None found' : 'AI found none';
     const confTxt = d.reviewed ? '' : `AI confidence: ${Math.round((d.confidence || 0) * 100)}%`;
     const aria    = `${label}: ${badge}.${confTxt ? ` ${confTxt}.` : ''}${d.notes ? ' ' + d.notes : ''}`;
     return `<div class="witem s${sev}" role="listitem" aria-label="${esc(aria)}">` +
-      `<div class="w-head"><span class="w-lbl">${icon}${esc(label)}</span><span class="w-badge">${badge}</span></div>`+
+      `<div class="w-head"><span class="w-lbl">${esc(label)}</span><span class="w-badge">${badge}</span></div>`+
       (confTxt ? `<div class="conf">${confTxt}</div>` : '')+
       (d.notes ? `<p class="w-notes">${esc(d.notes)}</p>` : '')+
       `<div class="fb-row">`+
@@ -271,13 +261,6 @@ function renderAll(movie, wd, mpaPrediction) {
   const link   = wd && wd.plot_source;
   source.style.display = link ? 'block' : 'none';
   if (link) source.innerHTML = `Gemini also read the plot of <a href="${esc(link.url)}" target="_blank" rel="noopener">${esc(link.title)}</a> on Wikipedia (CC BY-SA 4.0). The link has spoilers.`;
-
-  const fl = warnings.flashing_lights;
-  if (fl && fl.severity > 0) {
-    document.getElementById('epiBar').style.display = 'block';
-    document.getElementById('epiNotes').textContent = fl.notes || '';
-    announce('Epilepsy warning: this film contains flashing lights.');
-  }
 
   document.getElementById('main').classList.add('visible');
   chatHistory = [];
@@ -307,9 +290,8 @@ async function fetchRecommendations() {
       msg.textContent = 'No similar movies passed this filter.';
       return;
     }
-    const flNote   = avoid === 'flashing_lights' ? FLASHING_NOTE : '';
     const catLabel = document.getElementById('avoidSelect').options[document.getElementById('avoidSelect').selectedIndex].text;
-    msg.textContent = `${data.recommendations.length} similar movie(s) where the AI found no ${catLabel}.${flNote}`;
+    msg.textContent = `${data.recommendations.length} similar movie(s) where the AI found no ${catLabel}.`;
     box.innerHTML = data.recommendations.map(r => `
       <button class="rcard" onclick="loadMovie(${r.tmdb_id})" aria-label="Load ${esc(r.title)}">
         ${r.poster ? `<img src="${esc(r.poster)}" alt="${esc(r.title)} poster" loading="lazy">` : '<div class="no-poster">No poster</div>'}
@@ -705,8 +687,7 @@ async function discoverMovies() {
       return;
     }
     const hasMood = !!moodToSend;
-    msg.textContent = `${data.recommendations.length} movie(s) found.` +
-      ([...avoid_categories, ...localSensitivities].includes('flashing_lights') ? FLASHING_NOTE : '');
+    msg.textContent = `${data.recommendations.length} movie(s) found.`;
     grid.innerHTML = data.recommendations.map(r => `
       <div class="mood-rec-card" role="listitem">
         ${r.poster ? `<img src="${esc(r.poster)}" alt="${esc(r.title)} poster" loading="lazy">` : '<div class="no-poster-wide">No poster</div>'}
@@ -836,9 +817,7 @@ async function findGroupMovies() {
     const data = await res.json();
     if (!data.ok) { msg.textContent = data.error; return; }
     if (!data.recommendations.length) { msg.textContent = 'No movies passed everyone\'s filters. Try loading more movies first.'; return; }
-    const avoided = [...localSensitivities, ...groupMembers.flatMap(m => m.sensitivities || [])];
-    msg.textContent = `${data.recommendations.length} movie(s) where the AI found nothing your group wants to avoid.` +
-      (avoided.includes('flashing_lights') ? FLASHING_NOTE : '');
+    msg.textContent = `${data.recommendations.length} movie(s) where the AI found nothing your group wants to avoid.`;
     grid.innerHTML = data.recommendations.map(r => `
       <div class="group-rec-card" role="listitem">
         ${r.poster ? `<img src="${esc(r.poster)}" alt="${esc(r.title)} poster" loading="lazy">` : '<div class="no-poster-wide">No poster</div>'}
@@ -863,9 +842,10 @@ const SENS_LABELS = {
   miscarriage_pregnancy_loss:'Miscarriage / Pregnancy Loss',
   sexual_content_nudity:'Sexual Content & Nudity', animal_abuse:'Animal Abuse',
   substances:'Substance Use', language:'Language',
-  horror_intensity:'Horror / Intensity', flashing_lights:'Flashing Lights'
+  horror_intensity:'Horror / Intensity'
 };
-let localSensitivities = JSON.parse(localStorage.getItem('sensitivities') || '[]');
+const known = list => list.filter(c => c in CATS);  // drops categories we no longer have
+let localSensitivities = known(JSON.parse(localStorage.getItem('sensitivities') || '[]'));
 
 function openSensitivityEditor() {
   const grid = document.getElementById('sensGrid');

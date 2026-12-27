@@ -45,7 +45,6 @@ CATEGORIES: List[str] = [
     "substances",
     "language",
     "horror_intensity",
-    "flashing_lights",
 ]
 CAT_INDEX: Dict[str, int] = {c: i for i, c in enumerate(CATEGORIES)}
 N_CATS = len(CATEGORIES)
@@ -154,7 +153,7 @@ def _proximity_score(
     Movies that have already passed hard exclusion have 0 in sensitive dims,
     so we only look at non-sensitive dims here.
 
-    If the user has no non-sensitive categories (all 9 flagged), returns
+    If the user has no non-sensitive categories (all flagged), returns
     100.0 — the movie passed hard exclusion, which is the only bar that matters.
     """
     non_sensitive = ~sensitive_mask

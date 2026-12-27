@@ -153,7 +153,7 @@ def test_warning_structure():
         'violence_gore', 'self_harm_suicide',
         'miscarriage_pregnancy_loss', 'sexual_content_nudity',
         'animal_abuse', 'substances', 'language',
-        'horror_intensity', 'flashing_lights'
+        'horror_intensity'
     ]
     warnings = MOCK_WARNINGS['spoiler_free']
     for cat in required_categories:

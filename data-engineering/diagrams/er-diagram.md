@@ -56,7 +56,7 @@ ML).
 ║ PK  tmdb_id              INTEGER  FK → movies        ║
 ║     cluster_id           INTEGER NN  0..K-1          ║
 ║     distance_to_centroid REAL        Euclidean in    ║
-║                                       9-dim warning  ║
+║                                       warning        ║
 ║                                       space          ║
 ║     model_version        TEXT NN     e.g.            ║
 ║                                       kmeans_k5_seed42║

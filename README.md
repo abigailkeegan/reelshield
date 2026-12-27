@@ -1,6 +1,6 @@
 # ReelShield
 
-ReelShield uses Gemini and TMDB to generate content warnings for movies. We built it for trauma survivors, people with photosensitive epilepsy, and caregivers who want more detail than an MPA rating before watching a film.
+ReelShield uses Gemini and TMDB to generate content warnings for movies. We built it for trauma survivors and caregivers who want more detail than an MPA rating before watching a film.
 
 [Live demo](https://huggingface.co/spaces/abigailkeegan/ReelShield)
 
@@ -8,7 +8,7 @@ ReelShield uses Gemini and TMDB to generate content warnings for movies. We buil
 
 ## What it does
 
-- Rates nine kinds of content as none, mild, moderate, or severe: violence and gore, self-harm and suicide, miscarriage and pregnancy loss, sexual content and nudity, animal abuse, substances, language, horror, and flashing lights. Flashing lights are only a warning when Gemini reports them. Otherwise the page says "Not checked."
+- Rates eight kinds of content as none, mild, moderate, or severe: violence and gore, self-harm and suicide, miscarriage and pregnancy loss, sexual content and nudity, animal abuse, substances, language, and horror.
 - Answers questions about a film, with or without spoilers.
 - Suggests similar films where the AI found none of a chosen kind of content.
 - Finds films by mood, or for a group with different sensitivities.
@@ -32,7 +32,9 @@ GitHub Pages publishes it after each change to the main branch.
 
 **Some warnings are probably wrong.** The new version sometimes stretches a warning, such as counting a death by alcoholism as suicide. We removed 48 warnings for suicide, pregnancy loss, or animal harm that looked wrong from Gemini's own notes. For 31 others, the old and new versions disagreed, so Abi reviewed them: 21 stayed, 9 were removed, and one is now a note. All 79 are in [this list](data-engineering/films-to-check.csv).
 
-We don't know the overall accuracy, and flashing lights haven't been tested. If something could harm you, check another source too.
+We don't know the overall accuracy. If something could harm you, check another source too.
+
+**ReelShield doesn't check for flashing lights.** An earlier version did, but we had no data to check those warnings against, so we removed them. [Does the Dog Die](https://www.doesthedogdie.com/) has warnings for flashing lights.
 
 If Gemini fails or skips a category, the page says "Couldn't check," and nothing is saved, so the next visit tries again. An earlier [data audit](data-engineering/data-quality-audit.md) found 66 films stored with no warnings at all. We rechecked them, and 65 got warnings.
 

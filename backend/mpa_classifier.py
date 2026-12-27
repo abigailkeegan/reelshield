@@ -14,10 +14,10 @@ Two uses:
      pretrained black box used zero-shot), this model has its own train/test
      split, learned coefficients, and reported metrics — i.e. classic ML.
 
-Categories (the 9-dim warning vector):
+Categories (the warning vector):
     violence_gore, self_harm_suicide, miscarriage_pregnancy_loss,
     sexual_content_nudity, animal_abuse, substances, language,
-    horror_intensity, flashing_lights
+    horror_intensity
 
 Feature vector per film (19 dimensions):
     [severity_0..severity_8, confidence_0..confidence_8, year_normalized]
@@ -45,7 +45,7 @@ WARNING_CATEGORIES = [
     "violence_gore", "self_harm_suicide",
     "miscarriage_pregnancy_loss", "sexual_content_nudity",
     "animal_abuse", "substances", "language",
-    "horror_intensity", "flashing_lights",
+    "horror_intensity",
 ]
 
 LABEL_NAMES = ["family", "teen", "adult"]
@@ -61,7 +61,7 @@ MODEL_PATH_DEFAULT = os.environ.get("MPA_MODEL_PATH", "/data/mpa_classifier.pkl"
 
 @dataclass
 class TrainingData:
-    X: np.ndarray            # shape (n_samples, 19)
+    X: np.ndarray            # shape (n_samples, 17)
     y: np.ndarray            # shape (n_samples,)
     tmdb_ids: list[int]
     feature_names: list[str]
@@ -80,10 +80,10 @@ def _year_norm(year_str: str | None) -> float:
 
 
 def _film_features(warnings_json: dict, year: str | None) -> tuple[np.ndarray, float]:
-    """Return (feature_vector_19d, avg_confidence)."""
+    """Return (feature_vector, avg_confidence)."""
     sf = warnings_json.get("spoiler_free") or {}
-    sevs = np.zeros(9, dtype=np.float32)
-    confs = np.zeros(9, dtype=np.float32)
+    sevs = np.zeros(len(WARNING_CATEGORIES), dtype=np.float32)
+    confs = np.zeros(len(WARNING_CATEGORIES), dtype=np.float32)
     for i, cat in enumerate(WARNING_CATEGORIES):
         d = sf.get(cat) or {}
         sevs[i] = float(d.get("severity") or 0)

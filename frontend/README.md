@@ -42,7 +42,6 @@ the body into Jinja includes and split `app.js` by section.
 |---|---|
 | `<head>` | Meta, title, `<link>` to `/static/css/main.css` |
 | Sensitivity modal | `id="sensitivityModal"`. Opens from the gear button. |
-| Epilepsy banner | `id="epiBar"`. `role="alert"`, always renders above the fold. |
 | Header + auth | `id="authBar"`. Login/register, current user badge. |
 | Search | `<main>`. Search box, results grid, movie-loaded layout. |
 | Movie meta | `id="movieMeta"`. Title, year, TMDB cert badge, optional MPA-disagreement badge (`.badge-mpa-warn`), runtime, genres. |
@@ -67,7 +66,7 @@ The UI is built to the WCAG 2.1 AA targets documented in
 `docs/wireframes/wireframes.md` § Accessibility Rationale:
 
 - `aria-live="polite"` on results, status, and form-feedback regions
-- `role="alert"` on the epilepsy banner (highest-priority announcement)
+- `role="alert"` when some warnings couldn't be checked
 - `role="dialog"` plus `aria-modal="true"` on every modal
 - `aria-label` on every icon-only button
 - 3px focus outlines, 4.5:1 text contrast, 3:1 UI contrast

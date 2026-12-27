@@ -36,14 +36,6 @@
   },
   {
    "role": "User",
-   "content": "Are there flashing lights?"
-  },
-  {
-   "role": "Assistant",
-   "content": "Yes, the film features flashing lights, most notably from a camera flash used to induce a hypnotic state. This visual effect is used multiple times throughout the story as a key element of psychological manipulation."
-  },
-  {
-   "role": "User",
    "content": "Is there any animal harm?"
   },
   {

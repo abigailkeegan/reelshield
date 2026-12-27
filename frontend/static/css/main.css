@@ -2,7 +2,6 @@
   --bg:#0f1117;--surf:#1a1d27;--surf2:#242736;--bdr:#2e3347;
   --text:#e8eaf0;--muted:#a8b0c8;--accent:#4860e8;--accent-d:#3850c8;
   --mild:#4caf50;--moderate:#ff9800;--severe:#f44336;
-  --epi-bg:#1a0000;--epi-bdr:#ff2222;
 }
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:3px}
@@ -43,13 +42,6 @@ header p{color:var(--muted);margin-top:6px}
 .modal-msg.ok{color:#69f0ae}
 .modal-msg.err{color:#ff8a80}
 
-/* Epilepsy Banner */
-#epiBar{display:none;background:var(--epi-bg);border:2px solid var(--epi-bdr);border-radius:10px;padding:16px 20px;margin-bottom:20px}
-#epiBar .inner{display:flex;gap:14px;align-items:flex-start}
-#epiBar .icon{font-size:2rem;line-height:1;flex-shrink:0}
-#epiBar h2{color:#ff4444;font-size:1.05rem;font-weight:800;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
-#epiBar p{color:#ffb0b0;font-size:.92rem}
-#epiNotes{color:#ff8888;margin-top:4px;font-style:italic;font-size:.88rem}
 
 /* Search */
 .search-box{background:var(--surf);border-radius:12px;padding:20px;border:1px solid var(--bdr);margin-bottom:20px}
@@ -353,3 +345,4 @@ label.search-lbl{display:block;font-weight:600;margin-bottom:8px;font-size:.95re
 .credits { font-size: .78rem; color: var(--muted); padding: 20px 0; line-height: 1.6; }
 .credits a { color: var(--accent); }
 #searchInput { min-width: 0; }
+.sp-hint a { color: var(--accent); }

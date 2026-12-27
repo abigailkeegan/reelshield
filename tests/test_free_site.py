@@ -47,7 +47,7 @@ def pool(data, avoid):
     films = []
     for f in data["films"]:
         w = f["warnings"]["spoiler_free"]
-        if sum(w[c]["confidence"] for c in WARNING_CATEGORIES) / 9 >= 0.4 and all(is_clear(w, c) for c in avoid):
+        if sum(w[c]["confidence"] for c in WARNING_CATEGORIES) / len(WARNING_CATEGORIES) >= 0.4 and all(is_clear(w, c) for c in avoid):
             films.append({**f, "warnings": w})
     return films
 
