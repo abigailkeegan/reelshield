@@ -178,3 +178,17 @@ def test_recheck_keeps_reviewed_warnings():
     for block in new.values():
         assert block["animal_abuse"] == person
         assert block["language"]["severity"] == 2
+
+
+def test_note_is_not_a_warning_but_is_not_clear():
+    from backend.app import WARNING_CATEGORIES, is_clear
+    from backend.comfort_distance_recommender import comfort_find_movies
+    cat = "miscarriage_pregnancy_loss"
+    block = {c: {"severity": 0, "confidence": 1.0, "notes": "None."} for c in WARNING_CATEGORIES}
+    film = {"tmdb_id": 1, "title": "Film", "year": "2000", "warnings": block}
+    assert is_clear(block, cat)
+    assert comfort_find_movies([film], [cat], top_n=1)
+    block[cat]["note_only"] = True
+    assert not is_clear(block, cat)
+    assert is_clear(block, "animal_abuse")
+    assert not comfort_find_movies([film], [cat], top_n=1)

@@ -20,7 +20,7 @@ ReelShield uses Gemini and TMDB to generate content warnings for movies. We buil
 
 **The first version often missed suicide and pregnancy loss.** In December 2026 we switched to a newer Gemini model, gave it each film's Wikipedia plot, and rechecked all 418 saved films. In films we hadn't used to adjust the prompt, 39 plots involve suicide or self-harm. The old version missed 21 of them and the new one missed none. That shows Gemini uses the plot. It can still miss things the plot leaves out, and 15 saved films had no plot to use. See [the results](docs/app-analysis.md#8-content-gemini-missed).
 
-**Some warnings are probably wrong.** The new version sometimes stretches a warning, such as counting a death by alcoholism as suicide. We removed 48 warnings for suicide, pregnancy loss, or animal harm that looked wrong from Gemini's own notes. For 31 others, the old and new versions disagreed, so Abi reviewed them: 22 stayed and 9 were removed. All 79 are in [this list](data-engineering/films-to-check.csv).
+**Some warnings are probably wrong.** The new version sometimes stretches a warning, such as counting a death by alcoholism as suicide. We removed 48 warnings for suicide, pregnancy loss, or animal harm that looked wrong from Gemini's own notes. For 31 others, the old and new versions disagreed, so Abi reviewed them: 21 stayed, 9 were removed, and one is now a note. All 79 are in [this list](data-engineering/films-to-check.csv).
 
 We don't know the overall accuracy, and flashing lights haven't been tested. If something could harm you, check another source too.
 

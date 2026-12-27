@@ -128,10 +128,11 @@ def _sensitivity_mask(sensitivities: List[str]) -> np.ndarray:
 
 def _hard_exclude(warnings: Dict, movie_vec: np.ndarray, sensitive_mask: np.ndarray) -> bool:
     """
-    True if any sensitive category has content, or was never checked.
+    True if any sensitive category has content or a note, or was never checked.
     """
     for cat, idx in CAT_INDEX.items():
-        if sensitive_mask[idx] and ((warnings or {}).get(cat) or {}).get("severity") is None:
+        w = (warnings or {}).get(cat) or {}
+        if sensitive_mask[idx] and (w.get("severity") is None or w.get("note_only")):
             return True
     return bool(np.any(movie_vec[sensitive_mask] > SENSITIVE_CEILING))
 
