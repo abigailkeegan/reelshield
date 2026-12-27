@@ -367,6 +367,8 @@ CHAT_HISTORY_TURNS = 6
 CHAT_MAX_CHARS = 2000
 # Below this confidence, "no content found" counts as unknown.
 MIN_CLEAR_CONFIDENCE = 0.4
+# How heavy a film can be for each mood limit Gemini can return.
+MAX_SEVERITY = {"exclude_all": 0, "mild_ok": 1, "moderate_ok": 2, "all_ok": 3}
 
 
 # ─── HELPERS ──────────────────────────────────────────────────
@@ -1668,6 +1670,14 @@ def discover():
     candidates = [
         c for c in pool
         if all(is_clear(c["warnings"], cat) for cat in avoid_cats)
+    ]
+
+    # Gemini also says how heavy a film can be for this mood, so a "light"
+    # mood never gets films with moderate or severe content.
+    limit = MAX_SEVERITY.get((mood_profile or {}).get("warning_threshold"), 3)
+    candidates = [
+        c for c in candidates
+        if all(((c["warnings"].get(cat) or {}).get("severity") or 0) <= limit for cat in WARNING_CATEGORIES)
     ]
 
     if not candidates:

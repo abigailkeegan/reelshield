@@ -1,5 +1,5 @@
 let spoilerMode = false, debounce = null, currentTmdbId = null, selectedStar = null;
-let currentMovie = null, currentWarningData = null;
+let currentMovie = null, currentWarningData = null, currentPrediction = null;
 let chatHistory = [];  // kept in this browser only
 const SEV  = {0:'None',1:'Mild',2:'Moderate',3:'Severe'};
 const CATS = {
@@ -137,7 +137,7 @@ async function doSearch(params) {
   if (!res.ok) { document.getElementById('searchStatus').textContent = data.error || 'Search failed. Please try again.'; return; }
   const results = data.results || data; // backwards compat if plain array
   pendingGenreNote = data.genre_note || null;
-  document.getElementById('searchStatus').textContent = results.length ? `${results.length} result(s) found` : 'No results found';
+  document.getElementById('searchStatus').textContent = results.length ? `${results.length} result(s) found` : data.empty_note || 'No results found';
   document.getElementById('searchResults').innerHTML = results.map(r => `
     <button class="rcard" onclick="loadMovie(${r.tmdb_id})" aria-label="Load ${esc(r.title)} (${r.year||'Unknown year'})">
       ${r.poster ? `<img src="${esc(r.poster)}" alt="${esc(r.title)} poster" loading="lazy">` : '<div class="no-poster" aria-hidden="true">No poster</div>'}
@@ -199,6 +199,7 @@ async function loadMovie(id) {
 function renderAll(movie, wd, mpaPrediction) {
   currentMovie       = movie;
   currentWarningData = wd;
+  currentPrediction  = mpaPrediction;
   const tmdbGenres = movie.genres || [];
   const genres = tmdbGenres.map(g =>
     `<span class="badge">${esc(g)}</span>`
@@ -253,11 +254,11 @@ function renderAll(movie, wd, mpaPrediction) {
     }
     const icon    = cat === 'flashing_lights' && sev > 0 ? '&#9888;&#65039; ' : '';
     const badge   = d.note_only ? 'See note' : sev ? SEV[sev] : d.reviewed ? 'None found' : 'AI found none';
-    const confTxt = d.reviewed ? 'Reviewed by our team' : `AI confidence: ${Math.round((d.confidence || 0) * 100)}%`;
-    const aria    = `${label}: ${badge}. ${confTxt}.${d.notes?' '+d.notes:''}`;
+    const confTxt = d.reviewed ? '' : `AI confidence: ${Math.round((d.confidence || 0) * 100)}%`;
+    const aria    = `${label}: ${badge}.${confTxt ? ` ${confTxt}.` : ''}${d.notes ? ' ' + d.notes : ''}`;
     return `<div class="witem s${sev}" role="listitem" aria-label="${esc(aria)}">` +
       `<div class="w-head"><span class="w-lbl">${icon}${esc(label)}</span><span class="w-badge">${badge}</span></div>`+
-      `<div class="conf">${confTxt}</div>`+
+      (confTxt ? `<div class="conf">${confTxt}</div>` : '')+
       (d.notes ? `<p class="w-notes">${esc(d.notes)}</p>` : '')+
       `<div class="fb-row">`+
       `<button class="fb-btn" onclick="submitFeedback('warning','up','${cat}',null,this)" aria-label="Mark ${esc(label)} warning as accurate">&#128077;</button>`+
@@ -281,6 +282,7 @@ function renderAll(movie, wd, mpaPrediction) {
   document.getElementById('main').classList.add('visible');
   chatHistory = [];
   document.getElementById('chatBox').innerHTML = '<p style="color:var(--muted);font-size:.88rem;">Ask me anything about this film.</p>';
+  if (window.showExampleChat) showExampleChat(currentTmdbId);
   announce(wd ? `Loaded ${movie.title}. Content warnings are displayed.`
               : `Loaded ${movie.title}, but its content warnings couldn't be checked.`);
 }
@@ -451,7 +453,7 @@ function toggleSpoiler() {
   // Re-render currently-loaded warnings so notes flip between blocks.
   // Chat replies pick up the new mode on the next message — they aren't re-fetched.
   if (currentMovie && currentWarningData) {
-    renderAll(currentMovie, currentWarningData);
+    renderAll(currentMovie, currentWarningData, currentPrediction);
   }
 }
 
@@ -716,7 +718,6 @@ async function discoverMovies() {
           <p class="mr-title">${esc(r.title)}</p>
           ${r.mood_match_reason ? `<p class="mr-match">${esc(r.mood_match_reason)}</p>` : ''}
           ${r.safety_note ? `<p class="mr-safe">&#10003; ${esc(r.safety_note)}</p>` : ''}
-          ${r.watch_confidence ? `<p class="mr-confidence">${esc(r.watch_confidence)}</p>` : ''}
           <button class="btn btn-sm btn-ghost mr-load" onclick="loadMovie(${r.tmdb_id})">View Full Warnings</button>
         </div>
       </div>`).join('');
@@ -896,7 +897,7 @@ async function saveSensitivities() {
     if (data.ok) { msg.className='modal-msg ok'; msg.textContent='Profile saved!'; }
     else          { msg.className='modal-msg err'; msg.textContent=data.error; }
   } else {
-    msg.className='modal-msg ok'; msg.textContent='Saved locally (log in to persist across devices).';
+    msg.className='modal-msg ok'; msg.textContent = window.REELSHIELD ? 'Saved in this browser.' : 'Saved locally (log in to persist across devices).';
   }
   setTimeout(closeSensitivityEditor, 1200);
 }

@@ -348,3 +348,8 @@ label.search-lbl{display:block;font-weight:600;margin-bottom:8px;font-size:.95re
 .sens-item{display:flex;align-items:center;gap:8px;background:var(--surf2);padding:8px 12px;border-radius:8px;border:1px solid var(--bdr);cursor:pointer;font-size:.85rem}
 .sens-item input{accent-color:var(--accent);width:16px;height:16px;cursor:pointer}
 .sens-item:has(input:checked){border-color:var(--accent);background:rgba(108,142,255,.08)}
+
+/* ── Credits ── */
+.credits { font-size: .78rem; color: var(--muted); padding: 20px 0; line-height: 1.6; }
+.credits a { color: var(--accent); }
+#searchInput { min-width: 0; }

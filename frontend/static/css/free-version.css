@@ -1,0 +1,7 @@
+/* Loaded only by the free version. */
+.live-only, .fb-row { display: none !important; }
+.free-note { font-size: .85rem; color: var(--muted); margin-top: 10px; }
+.free-note a { color: var(--accent); }
+.free-note .btn { margin: 6px 4px 0 0; }
+.example-note { font-size: .82rem; color: var(--muted); margin-bottom: 10px; }
+#chatBox { height: auto; max-height: none; }

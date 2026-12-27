@@ -14,6 +14,16 @@ ReelShield uses Gemini and TMDB to generate content warnings for movies. We buil
 - Finds films by mood, or for a group with different sensitivities.
 - Saves watchlists, reviews, and sensitivity profiles for people with accounts.
 
+## Free version
+
+The app needs a server and a paid Gemini key. [`free-site/build.py`](free-site/build.py) turns the 418 saved films into plain files that need neither. You can search them, read their warnings, find similar films, use the mood buttons, and plan a group watch. It leaves out live chat, films that aren't saved, accounts, and typing your own mood. A few saved chats show how the live one works.
+
+```bash
+python free-site/build.py        # writes _site/, then open _site/index.html
+```
+
+GitHub Pages publishes it after each change to the main branch.
+
 ## Limits
 
 **The warnings come from an AI and can be wrong.** Gemini relies on what it already knows about a film plus its Wikipedia plot and TMDB details. It does not watch the film.
