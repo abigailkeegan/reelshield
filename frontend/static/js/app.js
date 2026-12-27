@@ -993,5 +993,15 @@ async function rankWatchlist() {
   }
 }
 
+// ── Missing posters ──────────────────────────────────────────
+// Image errors don't bubble, so listen on the way down.
+document.addEventListener('error', e => {
+  if (e.target.tagName !== 'IMG') return;
+  const box = document.createElement('div');
+  box.className   = e.target.closest('.rcard, .wl-card') ? 'no-poster' : 'no-poster-wide';
+  box.textContent = 'No poster';
+  e.target.replaceWith(box);
+}, true);
+
 // ── Init ──────────────────────────────────────────────────────
 checkAuth();
