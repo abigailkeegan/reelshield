@@ -6,6 +6,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ReelShield</title>
 <link rel="stylesheet" href="/static/css/main.css">
+<script>
+  // Runs before the page draws, so it never flashes the wrong theme.
+  try { document.documentElement.style.colorScheme = localStorage.getItem('theme') || ''; } catch {}
+</script>
 </head>
 <body>
 <a href="#main" class="skip-link">Skip to main content</a>
@@ -17,6 +21,7 @@
     <a href="#discoverSection">Find movies</a>
     <a href="#groupSection">Group watch</a>
     <button onclick="openSensitivityEditor()">What I avoid</button>
+    <button id="themeBtn" onclick="switchTheme()">Dark theme</button>
     <button class="live-only" onclick="openPromptEditor()">AI prompt</button>
   </header>
 

@@ -65,6 +65,8 @@ Everything else is black, white, and posters, so the ratings stand out.
 - Colors: `--none` (green), `--mild` (yellow), `--moderate` (orange), `--severe`
   (red), and `--unknown` (gray), each with an `--on-` text color. The level is
   always written out too, so nobody has to rely on color.
+- Light and dark: each color is set with `light-dark()`. The page follows the
+  device until someone uses the button in the header.
 - Type: Sofia Sans for text and Sofia Sans Extra Condensed for titles. Both are
   in `static/fonts/` with their license.
 - The sketches in `docs/wireframes/` show the original dark design.

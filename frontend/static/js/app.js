@@ -930,5 +930,19 @@ document.addEventListener('error', e => {
   e.target.replaceWith(box);
 }, true);
 
+// ── Theme ─────────────────────────────────────────────────────
+// Follows the device until someone picks one.
+const isDark = () => (document.documentElement.style.colorScheme ||
+  (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
+const nameThemeButton = () => { document.getElementById('themeBtn').textContent = isDark() ? 'Light theme' : 'Dark theme'; };
+function switchTheme() {
+  const theme = isDark() ? 'light' : 'dark';
+  document.documentElement.style.colorScheme = theme;
+  try { localStorage.setItem('theme', theme); } catch {}
+  nameThemeButton();
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', nameThemeButton);
+nameThemeButton();
+
 // ── Init ──────────────────────────────────────────────────────
 checkAuth();
