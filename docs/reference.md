@@ -68,4 +68,4 @@
 |--------|----------|------|-------------|
 | POST | /api/discover | {"mood_input": "...", "avoid_categories": [...]} | Find films by mood and warnings to avoid |
 | POST | /api/group/merge | {"members": [...]} | Merge multiple sensitivity profiles |
-| POST | /api/group/recommend | {"merged_profile": {...}, "members": [...]} | Find films with nothing the group wants to avoid |
+| POST | /api/group/recommend | {"merged_profile": {...}, "members": [...], "sensitivities": [...], "mood": "comedy"} | Find films with nothing the group wants to avoid |

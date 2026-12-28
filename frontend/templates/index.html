@@ -18,10 +18,10 @@
 <div class="container">
   <header>
     <h1><a href="">ReelShield</a></h1>
-    <a href="#discoverSection">Find movies</a>
-    <a href="#groupSection">Group watch</a>
-    <button onclick="openSensitivityEditor()">What I avoid</button>
-    <button id="themeBtn" onclick="switchTheme()">Light theme</button>
+    <a href="#discoverSection">Find Movies</a>
+    <a href="#groupSection">Group Watch</a>
+    <button onclick="openSensitivityEditor()" id="filtersBtn">My Filters</button>
+    <button id="themeBtn" onclick="switchTheme()" role="switch" aria-checked="true">Dark theme<span class="track"></span></button>
     <button class="live-only" onclick="openPromptEditor()">AI prompt</button>
   </header>
 
@@ -43,8 +43,8 @@
   <!-- Sensitivity Profile Modal -->
   <div class="modal-overlay" id="sensitivityModal" role="dialog" aria-modal="true" aria-labelledby="sensModalTitle">
     <div class="modal">
-      <h2 id="sensModalTitle">What I avoid</h2>
-      <p class="hint">Find movies and Group watch will leave out films with any of these.</p>
+      <h2 id="sensModalTitle">My Filters</h2>
+      <p class="hint">Check what you don&rsquo;t want to see. Find Movies and Group Watch will leave out films with those warnings.</p>
       <div class="checks" id="sensGrid"></div>
       <div class="modal-actions">
         <button class="btn" onclick="saveSensitivities()">Save</button>
@@ -192,15 +192,15 @@
         <option value="language">Language</option>
         <option value="horror_intensity">Horror and intensity</option>
       </select>
-      <button class="btn" onclick="fetchRecommendations()">Find movies</button>
+      <button class="btn" onclick="fetchRecommendations()">Find Movies</button>
     </div>
     <div id="recoMsg" class="msg-line" aria-live="polite"></div>
     <div id="recoResults" class="films"></div>
   </div>
 
   <!-- Discover (merged mood + warning avoidance) -->
-  <div id="discoverSection" class="section" role="region" aria-label="Find movies">
-    <h2>Find movies</h2>
+  <div id="discoverSection" class="section" role="region" aria-label="Find Movies">
+    <h2>Find Movies</h2>
     <div class="two-col">
       <div>
         <h3>What are you in the mood for?</h3>
@@ -222,16 +222,21 @@
         <p id="avoidLimitMsg" class="fine"></p>
       </div>
     </div>
-    <button class="btn" onclick="discoverMovies()" id="discoverBtn">Find movies</button>
+    <button class="btn" onclick="discoverMovies()" id="discoverBtn">Find Movies</button>
     <p id="moodProfileBox" class="msg-line" aria-live="polite" style="display:none"></p>
     <div id="discoverMsg" class="msg-line" aria-live="polite"></div>
     <div class="films" id="discoverGrid" role="list"></div>
   </div>
 
   <!-- Group Watch -->
-  <div id="groupSection" class="section" role="region" aria-label="Group watch">
-    <h2>Group watch</h2>
-    <p class="hint">Add each person and what they avoid. We&rsquo;ll look for films where the AI found none of it.</p>
+  <div id="groupSection" class="section" role="region" aria-label="Group Watch">
+    <h2>Group Watch</h2>
+    <p class="hint">Find films with no warnings on anyone&rsquo;s list.</p>
+    <ol class="steps">
+      <li>Enter a name, check what that person wants to avoid, and select Add person. Do this for everyone watching, including yourself.</li>
+      <li>Select Combine everyone&rsquo;s lists to see what we&rsquo;ll leave out.</li>
+      <li>Choose a kind of film if you like, then select Find Movies.</li>
+    </ol>
     <div class="two-col">
       <div>
         <h3>Who&rsquo;s watching?</h3>
@@ -263,7 +268,7 @@
             <option value="romance">Romance</option>
             <option value="documentary">Documentary</option>
           </select>
-          <button class="btn" onclick="findGroupMovies()" id="groupRecBtn" disabled>Find movies</button>
+          <button class="btn" onclick="findGroupMovies()" id="groupRecBtn" disabled>Find Movies</button>
         </div>
       </div>
     </div>
@@ -272,10 +277,10 @@
   </div>
 
   <!-- Watchlist -->
-  <div id="watchlistSection" class="section" style="display:none" role="region" aria-label="My watchlist">
-    <h2>My watchlist</h2>
+  <div id="watchlistSection" class="section" style="display:none" role="region" aria-label="My Watchlist">
+    <h2>My Watchlist</h2>
     
-    <button class="btn" id="wlRankBtn" onclick="rankWatchlist()">Rank by what I avoid</button>
+    <button class="btn" id="wlRankBtn" onclick="rankWatchlist()">Rank by my filters</button>
     <div id="wlRankMsg" class="msg-line" aria-live="polite"></div>
     <div id="wlGrid" class="films" role="list" aria-label="Watchlist movies"></div>
   </div>

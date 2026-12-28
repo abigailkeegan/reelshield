@@ -2,7 +2,7 @@
 
 ReelShield's UI is a **single page** served by Flask at
 `GET /`. Every screen the user touches (search, movie-loaded, chat,
-discover, group watch, watchlist, reviews, sensitivities modal,
+discover, group watch, watchlist, reviews, My Filters dialog,
 prompt editor) lives in `templates/index.html` and is shown or hidden
 via JS.
 
@@ -66,7 +66,7 @@ The navy and blue are from the first version of the site.
   each with an `--on-` text color. They aren't used for anything else. The level
   is always written out too, so nobody has to rely on color. `--none` is navy.
 - Blue (`--accent`) marks things you can click.
-- The page is dark until someone picks the light theme in the header. Each color
+- The page is dark until someone turns off the "Dark theme" switch in the header. Each color
   sets both with `light-dark()`.
 - Type: Atkinson Hyperlegible Next, which the Braille Institute made for people
   with low vision. It's in `static/fonts/` with its license.

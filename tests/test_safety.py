@@ -123,6 +123,21 @@ def test_group_ranking_skips_films_with_an_unchecked_sensitivity():
     assert not comfort_group_movies([film], [], members)
 
 
+def test_group_watch_uses_the_kind_of_film_and_your_filters(client, app_module):
+    app_module.db.save_movie(597, {**FILM, "genres": ["Science Fiction"]})
+    app_module.db.save_warnings(597, copy.deepcopy(MOCK_WARNINGS))
+
+    def titles(**extra):
+        body = {"merged_profile": {"merged_sensitivities": []}, "members": [{"name": "Sam", "sensitivities": []}]}
+        res = client.post("/api/group/recommend", json={**body, **extra})
+        return [r["title"] for r in res.get_json().get("recommendations", [])]
+
+    found = [c for c, w in MOCK_WARNINGS["spoiler_free"].items() if w["severity"] > 0]
+    assert titles() == titles(mood="sci-fi") == ["Titanic"]
+    assert titles(mood="comedy") == []
+    assert titles(sensitivities=found[:1]) == []
+
+
 def test_chat_is_not_shared_between_visitors(client, app_module):
     app_module.db.save_movie(597, FILM)
     app_module.db.save_movie(1, {**FILM, "tmdb_id": 1, "title": "Other Film"})

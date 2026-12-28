@@ -157,9 +157,9 @@ if (typeof module !== 'undefined') {
   };
 
   const examples = Object.keys(data.chats).map(t =>
-    `<button class="btn-link" onclick="loadMovie(${t})">${data.byId[t].title}</button>`).join(' ');
+    `<button class="pick" onclick="loadMovie(${t})">${data.byId[t].title} (${data.byId[t].year})</button>`).join('');
   const note = document.getElementById('freeNote');
-  note.innerHTML = `${data.films.length} films to look up. Try ${examples}`;
+  note.innerHTML = `<p>Search ${data.films.length} films, or start with one of these:</p><div class="picks">${examples}</div>`;
   note.hidden = false;
   document.getElementById('codeLink').hidden = false;
 
@@ -171,6 +171,6 @@ if (typeof module !== 'undefined') {
       ? '<p class="fine">Example chat. These are real answers from the full app, saved in December 2026. AI answers can be wrong.</p>' +
         chat.map(m => `<div class="msg ${m.role === 'User' ? 'u' : 'a'}"><div class="msg-lbl">${m.role === 'User' ? 'You' : 'AI'}</div>` +
           `${esc(m.content).replace(/\*(.+?)\*/g, '<em>$1</em>')}</div>`).join('')
-      : `<p class="fine">Live chat runs only in the full app. See an example chat for:</p><p>${examples}</p>`;
+      : `<p class="fine">Live chat runs only in the full app. See an example chat for one of these:</p><div class="picks">${examples}</div>`;
   };
 }

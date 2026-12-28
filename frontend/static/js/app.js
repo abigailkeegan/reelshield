@@ -49,6 +49,7 @@ function showLoggedIn(username) {
     if (d.ok && d.sensitivities.length) {
       localSensitivities = known(d.sensitivities);
       localStorage.setItem('sensitivities', JSON.stringify(localSensitivities));
+      showFilterCount();
     }
   });
 }
@@ -759,8 +760,10 @@ async function mergeGroupProfiles() {
 
 function renderMergedProfile(m) {
   document.getElementById('mpSummary').textContent = m.group_summary || '';
-  document.getElementById('mpTags').innerHTML = (m.merged_sensitivities || []).map(s =>
-    `<li>${esc(CATS[s] || s)}${(m.high_priority || []).includes(s) ? ' (more than one person)' : ''}</li>`).join('');
+  const merged = m.merged_sensitivities || [];
+  document.getElementById('mpTags').innerHTML = merged.map(s =>
+    `<li>${esc(CATS[s] || s)}${(m.high_priority || []).includes(s) ? ' (more than one person)' : ''}</li>`).join('') +
+    localSensitivities.filter(s => !merged.includes(s)).map(s => `<li>${esc(CATS[s])} (from My Filters)</li>`).join('');
   document.getElementById('mergedProfile').style.display = 'block';
 }
 
@@ -778,6 +781,7 @@ async function findGroupMovies() {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({
         merged_profile: mergedProfile,
+        sensitivities: localSensitivities,
         mood,
         members: groupMembers   // ordered list used for group-priority weighting
       })
@@ -785,7 +789,7 @@ async function findGroupMovies() {
     const data = await res.json();
     if (!data.ok) { msg.textContent = data.error; return; }
     if (!data.recommendations.length) { msg.textContent = 'No films work for everyone. Try another kind of film.'; return; }
-    msg.textContent = `${count(data.recommendations.length, 'film')} where the AI found nothing your group wants to avoid.`;
+    msg.textContent = `${count(data.recommendations.length, 'film')} with no warnings on your group’s list:`;
     grid.innerHTML = filmList(data.recommendations);
   } catch(e) {
     msg.textContent = 'Error fetching recommendations.';
@@ -797,6 +801,12 @@ async function findGroupMovies() {
 // ── Sensitivity Profile ───────────────────────────────────────
 const known = list => list.filter(c => c in CATS);  // drops categories we no longer have
 let localSensitivities = known(JSON.parse(localStorage.getItem('sensitivities') || '[]'));
+
+function showFilterCount() {
+  const n = localSensitivities.length;
+  document.getElementById('filtersBtn').textContent = n ? `My Filters (${n})` : 'My Filters';
+}
+showFilterCount();
 
 function openSensitivityEditor() {
   const grid = document.getElementById('sensGrid');
@@ -818,6 +828,8 @@ async function saveSensitivities() {
   const checked = [...document.querySelectorAll('#sensGrid input:checked')].map(i => i.value);
   localSensitivities = checked;
   localStorage.setItem('sensitivities', JSON.stringify(checked));
+  showFilterCount();
+  if (mergedProfile) renderMergedProfile(mergedProfile);
   const msg = document.getElementById('sensMsg');
   if (currentUser) {
     const res  = await fetch('/api/profile/sensitivities', {
@@ -911,7 +923,7 @@ async function rankWatchlist() {
     const data = await res.json();
     if (!data.ok) { msg.textContent = data.error; return; }
     if (!data.ranked.length) { msg.textContent = 'Your watchlist is empty.'; return; }
-    msg.textContent = `${count(data.ranked.length, 'film')}, starting with the fewest things you avoid.`;
+    msg.textContent = `${count(data.ranked.length, 'film')}, starting with the best fit for your filters.`;
     renderWatchlistGrid(data.ranked, true);
   } catch(e) {
     msg.textContent = 'Error ranking watchlist.';
@@ -933,14 +945,14 @@ document.addEventListener('error', e => {
 // ── Theme ─────────────────────────────────────────────────────
 // Dark unless someone picks light.
 const isLight = () => document.documentElement.style.colorScheme === 'light';
-const nameThemeButton = () => { document.getElementById('themeBtn').textContent = isLight() ? 'Dark theme' : 'Light theme'; };
+const showTheme = () => document.getElementById('themeBtn').setAttribute('aria-checked', !isLight());
 function switchTheme() {
   const theme = isLight() ? 'dark' : 'light';
   document.documentElement.style.colorScheme = theme;
   try { localStorage.setItem('theme', theme); } catch {}
-  nameThemeButton();
+  showTheme();
 }
-nameThemeButton();
+showTheme();
 
 // ── Init ──────────────────────────────────────────────────────
 checkAuth();
