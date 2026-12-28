@@ -104,3 +104,16 @@ def test_search_and_saved_pieces(data, ask):
     assert set(data["chats"]) <= ids
     page = (ROOT / "frontend/templates/index.html").read_text(encoding="utf-8")
     assert all(f'data-mood="{m}"' in page for m in data["moods"])
+
+
+def test_saved_warnings_follow_the_rules(data):
+    """docs/warning-rules.md"""
+    films = {f["title"]: f["warnings"]["spoiler_free"] for f in data["films"]}
+    level = lambda title, category: films[title][category]["severity"]
+    assert level("The Lion King", "animal_abuse") == 2
+    assert level("Cars", "animal_abuse") == 1
+    assert level("Cronos", "self_harm_suicide") == 1
+    assert level("Sonic the Hedgehog 3", "self_harm_suicide") == 0
+    assert level("My Father and My Son", "miscarriage_pregnancy_loss") == 0
+    assert "childbirth" in films["My Father and My Son"]["violence_gore"]["notes"]
+    assert all(films[t]["miscarriage_pregnancy_loss"].get("note_only") for t in ("Se7en", "Poor Things", "Wicked"))
