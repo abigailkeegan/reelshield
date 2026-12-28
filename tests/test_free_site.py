@@ -116,3 +116,4 @@ def test_saved_warnings_follow_the_rules(data):
     assert level("Sonic the Hedgehog 3", "self_harm_suicide") == 0
     assert level("My Father and My Son", "miscarriage_pregnancy_loss") == 0
     assert "childbirth" in films["My Father and My Son"]["violence_gore"]["notes"]
+    assert all(films[t]["miscarriage_pregnancy_loss"].get("note_only") for t in ("Se7en", "Poor Things", "Wicked"))

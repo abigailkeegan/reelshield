@@ -15,7 +15,8 @@ Abi set these rules in December 2026 while reviewing films where the old and new
 
 **Pregnancy loss**
 - Count miscarriage, stillbirth, or any other loss of a pregnancy.
-- A mother dying in childbirth and violence toward a pregnant person go under violence and gore. That includes killing a pregnant person, as in "Se7en."
+- If a pregnant person is attacked or dies, including in childbirth, show a note here instead of a warning. "Se7en" is one example. The film is still left out for people who avoid pregnancy loss.
+- An attack or a death in childbirth also goes under violence and gore.
 - If the baby dies before the mother, it counts as pregnancy loss, as in "Mad Max: Fury Road."
 
 **All warnings**
