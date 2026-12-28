@@ -63,8 +63,8 @@ header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 26px; pad
 header h1 { font-size: 1.5rem; margin-right: auto; }
 header a, header button { background: none; border: 0; color: var(--ink); font-weight: 600; text-decoration: none; padding: 4px 0; }
 header a:hover, header button:hover { text-decoration: underline; }
-#filtersBtn { border: 1px solid var(--edge); padding: 4px 12px; }
-#filtersBtn:hover { background: var(--fill); text-decoration: none; }
+#filtersBtn, #themeBtn { border: 1px solid var(--edge); padding: 4px 12px; }
+:is(#filtersBtn, #themeBtn):hover { background: var(--fill); text-decoration: none; }
 #themeBtn { display: flex; align-items: center; gap: 10px; }
 header h1 a { font-weight: inherit; padding: 0; }
 
@@ -118,9 +118,12 @@ header h1 a { font-weight: inherit; padding: 0; }
 .sptoggle { display: flex; align-items: center; gap: 12px; margin: 22px 0 14px; }
 #spBtn { order: -1; padding: 0; }
 #spBtn, .track { position: relative; width: 52px; height: 28px; background: var(--page); border: 2px solid var(--edge); flex: none; }
+.track { width: 34px; height: 18px; }
 #spBtn::after, .track::after { content: ''; position: absolute; inset: 3px auto 3px 3px; width: 18px; background: var(--edge); transition: transform .15s; }
 #spBtn[aria-checked=true], [aria-checked=true] .track { background: var(--accent); border-color: var(--accent); }
 #spBtn[aria-checked=true]::after, [aria-checked=true] .track::after { background: var(--on-accent); transform: translateX(24px); }
+.track::after { inset: 2px auto 2px 2px; width: 10px; }
+[aria-checked=true] .track::after { transform: translateX(16px); }
 .fine { color: var(--muted); font-size: .9375rem; max-width: 70ch; margin-top: 14px; }
 #checkFailed { background: var(--fill); padding: 16px; margin: 14px 0; }
 #checkFailed p { margin-bottom: 10px; }
