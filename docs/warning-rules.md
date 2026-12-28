@@ -15,7 +15,8 @@ Abi set these rules in December 2026 while reviewing films where the old and new
 
 **Pregnancy loss**
 - Count miscarriage, stillbirth, or any other loss of a pregnancy.
-- A mother dying in childbirth and violence toward a pregnant person go under violence and gore.
+- A mother dying in childbirth and violence toward a pregnant person go under violence and gore. That includes killing a pregnant person, as in "Se7en."
+- If the baby dies before the mother, it counts as pregnancy loss, as in "Mad Max: Fury Road."
 
 **All warnings**
 - The level depends on how graphic it is and how long it lasts, not on whether it's real or animated.
@@ -23,5 +24,4 @@ Abi set these rules in December 2026 while reviewing films where the old and new
 
 ## Not settled yet
 
-- "Se7en" and "Mad Max: Fury Road" still have pregnancy loss warnings. A pregnant person is killed in both.
-- These films may need changes, but we haven't confirmed them. Animal harm: Moana, Aladdin, Coraline, Monster House, Superman Returns, The Dark Knight, Space Jam, Space Jam: A New Legacy, Spider-Man: Into the Spider-Verse, E.T. the Extra-Terrestrial, Speak, Black Panther, Psycho, and Knives Out. Violence: Con Air.
+These films may need changes, but we haven't confirmed them. Animal harm: Moana, Aladdin, Coraline, Monster House, Superman Returns, The Dark Knight, Space Jam, Space Jam: A New Legacy, Spider-Man: Into the Spider-Verse, E.T. the Extra-Terrestrial, Speak, Black Panther, Psycho, and Knives Out. Violence: Con Air.

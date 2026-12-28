@@ -159,9 +159,9 @@ We rebuilt both models in December 2026, after rechecking the saved warnings (se
 |---|---:|---:|
 | Age bucket accuracy, 5-fold test repeated 10 times | 75.8% | 81.2% |
 | Accuracy if you always guess "adult" | 44.1% | 44.3% |
-| K-Means silhouette score | 0.218 | 0.208 |
+| K-Means silhouette score | 0.218 | 0.195 |
 
-The new warnings make the age bucket easier to predict. The film groups overlap a little more than before. Each group is now named after the warnings it has more of than the others: milder content overall (two groups, 136 and 100 films), strong language and violence (69), self-harm or suicide and horror (68), and animal harm and horror (43). Two films have no group because Gemini's average confidence was too low.
+The new warnings make the age bucket easier to predict. The film groups overlap a little more than before. Each group is now named after the warnings it has more of than the others: milder content overall (two groups, 133 and 85 films), horror and violence (70), self-harm or suicide and horror (67), and strong language and alcohol or drugs (61). Two films have no group because Gemini's average confidence was too low.
 
 The rest of this section is from the original project. Those numbers come from [`compute_ml_metrics.py`](../data-engineering/compute_ml_metrics.py), run on the live database before the [data audit](../data-engineering/data-quality-audit.md), when it had 421 films.
 
@@ -272,9 +272,9 @@ Some of the added warnings are a stretch. For example, "Parasite" got a mild ani
 
 - 19 of the removed warnings went back, including the one for the tractors in "Cars."
 - 17 films got new animal harm warnings. The app had missed real animals being killed in "It" and "Patton," and Mufasa's death in "The Lion King."
-- Childbirth deaths and violence toward a pregnant person moved from pregnancy loss to violence. The "Schindler's List" note is one of them, so avoiding pregnancy loss no longer leaves that film out.
+- Childbirth deaths and violence toward a pregnant person moved from pregnancy loss to violence. The "Schindler's List" note is one of them, so avoiding pregnancy loss no longer leaves that film out. "Se7en" moved too, but "Mad Max: Fury Road" kept its warning because the baby dies first.
 
-The saved films now have 105 self-harm or suicide warnings, 13 for pregnancy loss, and 132 for animal harm. The AI prompt has the new rules, but we haven't tested it with them.
+The saved films now have 105 self-harm or suicide warnings, 12 for pregnancy loss, and 132 for animal harm. The AI prompt has the new rules, but we haven't tested it with them.
 
 The labels and ratings for the second check are in [`recheck-results.csv`](../data-engineering/recheck-results.csv).
 
