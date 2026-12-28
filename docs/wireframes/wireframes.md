@@ -401,6 +401,8 @@
 
 ## Style Guide
 
+> This describes the original dark design. The current one is in [`frontend/README.md`](../../frontend/README.md#the-look).
+
 ### Colors
 | Token | Hex | Usage |
 |-------|-----|-------|

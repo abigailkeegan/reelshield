@@ -10,6 +10,7 @@ vector for each (tones to look for minus tones to skip). example_chats.json hold
 real answers from the full app.
 """
 import argparse
+import base64
 import json
 import re
 import shutil
@@ -121,19 +122,24 @@ def main() -> None:
     files = {"data.js": data_js(build_data())}
     for name in ("css/main.css", "css/free-version.css", "js/free-version.js", "js/app.js"):
         files[Path(name).name] = (ROOT / "frontend/static" / name).read_text(encoding="utf-8")
+    fonts = ROOT / "frontend/static/fonts"
     css, js = ("main.css", "free-version.css"), ("data.js", "free-version.js", "app.js")
 
     out = Path(args.out)
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
+    shutil.copytree(fonts, out / "fonts")
     for name, text in files.items():
-        (out / name).write_text(text, encoding="utf-8")
+        (out / name).write_text(text.replace("../fonts/", "fonts/"), encoding="utf-8")
     linked = page.replace(styles, "\n".join(f'<link rel="stylesheet" href="{f}">' for f in css))
     linked = linked.replace(script, "\n".join(f'<script src="{f}" defer></script>' for f in js))
     (out / "index.html").write_text(linked, encoding="utf-8")
     print(f"Wrote {out}")
 
     if args.one_file:
+        for font in fonts.glob("*.woff2"):
+            data = base64.b64encode(font.read_bytes()).decode()
+            files["main.css"] = files["main.css"].replace(f"../fonts/{font.name}", f"data:font/woff2;base64,{data}")
         single = page.replace(styles, "".join(f"<style>\n{files[f]}</style>\n" for f in css))
         single = single.replace(script, "".join(f"<script>\n{files[f]}</script>\n" for f in js))
         Path(args.one_file).write_text(single, encoding="utf-8")

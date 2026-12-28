@@ -1601,12 +1601,16 @@ def group_recommend():
     if not merged_profile:
         return jsonify({"ok": False, "error": "No group profile provided."}), 400
 
+    genre = {"sci-fi": "science fiction"}.get(mood, mood)
+
     # Build candidate list from local database
     all_movies = db.get_all_movies_with_warnings()
     import random
     random.shuffle(all_movies)
     candidates = []
     for tid, movie, warnings in all_movies:
+        if genre and genre not in [g.lower() for g in movie.get("genres", [])]:
+            continue
         wf = warnings.get("spoiler_free", {})
         if all((wf.get(cat) or {}).get("notes", "") == "" for cat in WARNING_CATEGORIES):
             continue
@@ -1623,7 +1627,7 @@ def group_recommend():
     if not candidates:
         return jsonify({"ok": False, "error": "No cached movies found. Load some movies first to build the cache."}), 404
 
-    logged_in_sens  = db.get_sensitivities(session["user_id"]) if "user_id" in session else []
+    logged_in_sens  = db.get_sensitivities(session["user_id"]) if "user_id" in session else data.get("sensitivities", [])
     members_ordered = data.get("members") or []
     recs = comfort_group_movies(
         candidates              = candidates,

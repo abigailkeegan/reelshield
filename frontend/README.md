@@ -1,8 +1,8 @@
 # Frontend
 
-ReelShield's UI is a **single Jinja-rendered page** served by Flask at
+ReelShield's UI is a **single page** served by Flask at
 `GET /`. Every screen the user touches (search, movie-loaded, chat,
-discover, group watch, watchlist, reviews, sensitivities modal,
+discover, group watch, watchlist, reviews, My Filters dialog,
 prompt editor) lives in `templates/index.html` and is shown or hidden
 via JS.
 
@@ -42,11 +42,11 @@ the body into Jinja includes and split `app.js` by section.
 |---|---|
 | `<head>` | Meta, title, `<link>` to `/static/css/main.css` |
 | Sensitivity modal | `id="sensitivityModal"`. Opens from the gear button. |
-| Header + auth | `id="authBar"`. Login/register, current user badge. |
+| Header + account | `id="authBar"`. Login/register, current user badge. |
 | Search | `<main>`. Search box, results grid, movie-loaded layout. |
-| Movie meta | `id="movieMeta"`. Title, year, TMDB cert badge, optional MPA-disagreement badge (`.badge-mpa-warn`), runtime, genres. |
+| Movie meta | `id="movieMeta"`. The colored band: poster, title, rating, a note when the predicted rating disagrees, runtime, genres. |
 | Warnings | `id="wList"`. Spoiler toggle (`id="spBtn"`) and the warning cards. |
-| Content twins | `id="twinsSection"`. K-Means cluster neighbors (`/api/content_twins/<tmdb_id>`), rendered as a `.twins-grid` of `.twin-card` items with Δ distances. |
+| Content twins | `id="twinsSection"`. K-Means cluster neighbors (`/api/content_twins/<tmdb_id>`), rendered with `filmTile()` like every other film. |
 | Chat | `id="chatBox"`. Message stream + input. |
 | Discover | `id="discoverSection"`. Mood column plus avoid-warnings column. Free-text mood input, contrastive scoring against `avoid_tones`. |
 | Group Watch | `id="groupSection"`. Member builder plus merged profile. |
@@ -56,9 +56,21 @@ the body into Jinja includes and split `app.js` by section.
 | Prompt editor modal | `id="promptModal"` |
 | `<script>` | `<script src="/static/js/app.js" defer>` — all behavior (auth, search, chat, discover, group, watchlist, reviews, content twins, sensitivities). Functions named after the section they drive. |
 
-`static/css/main.css` is the source of truth for design tokens
-(`--bg`, `--accent`, severity colors). It mirrors the style guide in
-`docs/wireframes/wireframes.md` § Style Guide.
+## The look
+
+The layout comes from the colored card shown before a movie trailer. Each film's
+band takes the color of its heaviest warning and sums up the rest in a sentence.
+The navy and blue are from the first version of the site.
+
+- Warning colors: `--mild` (yellow), `--moderate` (orange), and `--severe` (red),
+  each with an `--on-` text color. They aren't used for anything else. The level
+  is always written out too, so nobody has to rely on color. `--none` is navy.
+- Blue (`--accent`) marks things you can click.
+- The page is dark until someone turns off the "Dark theme" switch in the header. Each color
+  sets both with `light-dark()`.
+- Type: Atkinson Hyperlegible Next, which the Braille Institute made for people
+  with low vision. It's in `static/fonts/` with its license.
+- The sketches in `docs/wireframes/` show the original dark design.
 
 ## Accessibility contract
 
