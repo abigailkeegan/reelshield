@@ -754,7 +754,7 @@ async function mergeGroupProfiles() {
   } catch(e) {
     msg.textContent = 'We couldn’t combine the lists. Try again.';
   } finally {
-    btn.disabled = false; btn.textContent = 'Combine everyone’s lists';
+    btn.disabled = false; btn.textContent = 'Combine lists';
   }
 }
 
@@ -769,7 +769,7 @@ function renderMergedProfile(m) {
 
 async function findGroupMovies() {
   const msg  = document.getElementById('groupRecMsg');
-  if (!mergedProfile) { msg.textContent = 'Combine everyone’s lists first.'; return; }
+  if (!mergedProfile) { msg.textContent = 'Combine the lists first.'; return; }
   const mood = document.getElementById('moodSelect').value;
   const grid     = document.getElementById('groupRecGrid');
   const btn      = document.getElementById('groupRecBtn');
