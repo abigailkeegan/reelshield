@@ -58,17 +58,18 @@ the body into Jinja includes and split `app.js` by section.
 
 ## The look
 
-It comes from the colored card shown before a movie trailer. Each film's band
-takes the color of its heaviest warning and sums up the rest in a sentence.
-Everything else is black, white, and posters, so the ratings stand out.
+The layout comes from the colored card shown before a movie trailer. Each film's
+band takes the color of its heaviest warning and sums up the rest in a sentence.
+The navy and blue are from the first version of the site.
 
-- Colors: `--none` (green), `--mild` (yellow), `--moderate` (orange), `--severe`
-  (red), and `--unknown` (gray), each with an `--on-` text color. The level is
-  always written out too, so nobody has to rely on color.
-- Light and dark: each color is set with `light-dark()`. The page follows the
-  device until someone uses the button in the header.
-- Type: Sofia Sans for text and Sofia Sans Extra Condensed for titles. Both are
-  in `static/fonts/` with their license.
+- Warning colors: `--mild` (yellow), `--moderate` (orange), and `--severe` (red),
+  each with an `--on-` text color. They aren't used for anything else. The level
+  is always written out too, so nobody has to rely on color. `--none` is navy.
+- Blue (`--accent`) marks things you can click.
+- The page is dark until someone picks the light theme in the header. Each color
+  sets both with `light-dark()`.
+- Type: Atkinson Hyperlegible Next, which the Braille Institute made for people
+  with low vision. It's in `static/fonts/` with its license.
 - The sketches in `docs/wireframes/` show the original dark design.
 
 ## Accessibility contract
