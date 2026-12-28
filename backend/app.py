@@ -202,9 +202,9 @@ INSTRUCTIONS:
   * spoiler_free notes: brief, generic description with NO plot reveals, character names, or specific scenes (e.g. "Multiple intense fight scenes with blood")
   * spoiler_full notes: may reference specific scenes, characters, twists, or endings (e.g. "Vincent shoots Marvin in the face during the car ride after the diner robbery")
 - severity and confidence values MUST be identical between spoiler_free and spoiler_full for the same category — they describe the film's content itself, not the description style. Only the notes text changes.
-- self_harm_suicide: does the film include self-harm, suicide, attempts, threats, or suicidal thoughts in any form, including a character's suicide before the story starts? Thoughts about death in general, natural death, murder, and dying to save others do not count.
-- miscarriage_pregnancy_loss: does the film include miscarriage, stillbirth, or other pregnancy loss, even briefly, without dialogue, or as backstory?
-- animal_abuse: is an animal hurt, killed, or mistreated, including hunting? Artificial animals and animals that are treated well do not count.
+- self_harm_suicide: does the film include self-harm, suicide, attempts, threats, or suicidal thoughts in any form, including a character's suicide before the story starts? Also count a character choosing to die, even if nobody calls it suicide. Thoughts about death in general, natural death, murder, and dying to save others do not count.
+- miscarriage_pregnancy_loss: does the film include miscarriage, stillbirth, or other pregnancy loss, even briefly, without dialogue, or as backstory? A mother dying in childbirth and violence toward a pregnant person belong in violence_gore instead, unless the pregnancy is also lost.
+- animal_abuse: is an animal hurt, killed, or mistreated, including hunting, or threatened or scared on purpose? Count meat or carcasses that are clearly shown. Fantasy creatures, talking animals, and people turned into animals count like real animals. So do robots, toys, and vehicles that look and act like animals. Accidents and bad weather that do not hurt an animal do not count, and neither do animals that are treated well.
 
 Return ONLY valid JSON, no markdown fences, no commentary:
 {{
